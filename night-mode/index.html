@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="keywords"
+    content="Sanju Antony, portfolio, full stack developer, web developer, MERN, PHP, personal portfolio" />
+  <meta name="description" content="Welcome to Sanju Antony's Portfolio. Full-Stack Web Developer & QA Engineer" />
+  <link rel="stylesheet" href="./assets/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+  <script src="https://kit.fontawesome.com/95a2002ecf.js" crossorigin="anonymous"></script>
+  <link id="favicon" rel="shortcut icon" href="./assets/images/favicon-64.png" type="image/png">
+  <title>Portfolio | Sanju Antony</title>
+</head>
+
+<body>
+  <!-- Preloader -->
+  <div class="loader-container">
+    <div class="loader">
+      <div class="loader-circle"></div>
+      <div class="loader-text">Loading Portfolio...</div>
+    </div>
+  </div>
+
+  <!-- Header / Navigation -->
+  <header>
+    <div class="header-row">
+      <a href="#home" class="logo">
+        <img src="./assets/images/logo.jpg" alt="Logo">
+      </a>
+    </div>
+    <nav class="navbar">
+      <ul>
+        <li><a class="active" href="#home">Home</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#education">Education</a></li>
+        <li><a href="#work">Projects</a></li>
+        <li><a href="#certifications">Certifications</a></li>
+      </ul>
+    </nav>
+    <div class="header-controls" style="display: flex; align-items: center; gap: 1.5rem;">
+      <a href="../index.html" class="theme-toggle-btn" title="Switch to Light Mode" aria-label="Switch to light mode" style="font-size: 2.2rem; color: var(--text-primary); transition: 0.2s;">
+        <i class="fas fa-sun"></i>
+      </a>
+      <div id="menu" class="fas fa-bars" role="button" tabindex="0" aria-label="Toggle navigation menu" aria-expanded="false"></div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="home" id="home">
+    <div id="particles-js"></div>
+    <div class="content">
+      <h2>Hi There,<br /> I'm <span>Sanju Antony</span></h2>
+      <p>I am a <span class="typing-text"></span></p>
+      <a href="#about" class="btn"><span>About Me</span> <i class="fas fa-arrow-circle-down"></i></a>
+      <div class="socials">
+        <ul class="social-icons">
+          <li><a class="linkedin" aria-label="LinkedIn" href="https://www.linkedin.com/in/sanju-antony" target="_blank" rel="noopener noreferrer"><i class="fab fa-linkedin"></i></a></li>
+          <li><a class="github" aria-label="GitHub" href="https://github.com/sanjuantony2255" target="_blank" rel="noopener noreferrer"><i class="fab fa-github"></i></a></li>
+          <li><a class="instagram" aria-label="Instagram" href="https://www.instagram.com/sanju_antony_/?hl=en" target="_blank" rel="noopener noreferrer"><i class="fab fa-instagram"></i></a></li>
+        </ul>
+        <a class="bmc-btn" href="./support.html"><i class="fas fa-mug-hot"></i><span>Buy Me a Coffee</span></a>
+      </div>
+    </div>
+    <div class="image">
+      <img draggable="false" class="tilt" src="./assets/images/profile.webp" alt="Sanju Antony">
+    </div>
+  </section>
+
+  <!-- About Section -->
+  <section class="about" id="about">
+    <h2 class="heading"><i class="fas fa-user-alt"></i> About <span>Me</span></h2>
+    <div class="row">
+      <div class="image">
+        <img draggable="false" class="tilt" src="./assets/images/info.jpg" alt="Info Image">
+      </div>
+      <div class="content">
+        <h3>I'm Sanju Antony</h3>
+        <span class="tag">Full Stack Web Developer / QA Engineer</span>
+        <p>
+          Currently Working as a Software Test Engineer At Kenland IT Solution at Technopark Phase 1 Trivandrum.<br><br>
+          MCA postgraduate with experience as a Full Stack Developer as well as QA Engineer, including internships in
+          Software Testing at Camerin Innovative and MERN Stack Development at Edunet Foundation in collaboration with
+          EY. Skilled in frontend and backend development, building secure, scalable, and user-friendly applications
+          using React, Node.js, and Express. Also experienced in manual testing, automation testing with Selenium, and
+          API testing. Passionate about learning modern technologies.
+        </p>
+        <div class="box-container">
+          <div class="box">
+            <p><span>Phone : </span> <a href="tel:+918921399907" style="color: inherit; text-decoration: none;">+91&nbsp;8921399907</a></p>
+          </div>
+          <div class="box">
+            <p><span>Email : </span> <a href="mailto:sanjuantony01@gmail.com" style="color: inherit; text-decoration: none;">sanjuantony01@gmail.com</a></p>
+          </div>
+          <div class="box">
+            <p><span>Location : </span> Kottayam, Kerala</p>
+          </div>
+        </div>
+        <div class="resumebtn">
+          <a href="./assets/images/certificates/Full%20Stack%20Resume.pdf" target="_blank" rel="noopener noreferrer" class="btn">
+            <span>Resume (Dev)</span>
+            <i class="fas fa-chevron-right"></i>
+          </a>
+          <a href="./assets/images/ilovepdf_merged.pdf" target="_blank" rel="noopener noreferrer" class="btn">
+            <span>Resume (QA)</span>
+            <i class="fas fa-chevron-right"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Skills Section -->
+  <section class="skills" id="skills">
+    <h2 class="heading"><i class="fas fa-laptop-code"></i> Skills &amp; <span>Abilities</span></h2>
+    <div class="container" id="skillsContainer">
+      <!-- Category 1: Development Core & Languages -->
+      <div class="skills-category">
+        <h3 class="skills-category-title">Development &amp; Languages</h3>
+        <div class="row">
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/html.png" alt="HTML"><span>HTML</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/css.png" alt="CSS"><span>CSS</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/javascript.png" alt="JavaScript"><span>JavaScript</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/react.png" alt="React"><span>React</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/Nodejs.png" alt="Nodejs"><span>Node.js</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/expressjs.png" alt="Express"><span>Express.js</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/python.png" alt="Python"><span>Python</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/java.png" alt="Java"><span>Java</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/git.png" alt="Git"><span>Git/GitHub</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category 2: Quality Assurance & Automation Testing -->
+      <div class="skills-category">
+        <h3 class="skills-category-title">Quality Assurance &amp; Test Automation</h3>
+        <div class="row">
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/Selenium.png" alt="Selenium"><span>Selenium</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/playwright.png" alt="Playwright"><span>Playwright</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/jmeter.png" alt="JMeter"><span>JMeter</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/postman%20main.png" alt="Postman"><span>Postman</span></div>
+          </div>
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/manual-testing.webp" alt="Manual Testing"><span>Manual Testing</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category 3: Databases & Tools -->
+      <div class="skills-category">
+        <h3 class="skills-category-title">Databases &amp; Infrastructure</h3>
+        <div class="row">
+          <div class="bar">
+            <div class="info"><img src="./assets/images/skills/mongodb.png" alt="MongoDB"><span>MongoDB</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Education Section -->
+  <section class="education" id="education">
+    <h2 class="heading"><i class="fas fa-graduation-cap"></i> My <span>Education</span></h2>
+    <div class="box-container">
+      <div class="box">
+        <div class="image">
+          <img draggable="false"
+            src="data:image/jpeg;base64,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" alt="CEC College Logo">
+        </div>
+        <div class="content">
+          <h3>Master of Computer Applications (MCA)</h3>
+          <p>College of Engineering Chengannur (CEC), APJ Abdul Kalam Technological University</p>
+          <h4>2023 - 2025</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" src="./assets/images/education/kcmt-college.webp" srcset="./assets/images/education/kcmt-college-800.webp 800w, ./assets/images/education/kcmt-college.webp 1600w" sizes="(max-width: 600px) 100vw, 30vw" width="1600" height="530" alt="Kristu Jyoti College of Management and Technology (KCMT) campus building">
+        </div>
+        <div class="content">
+          <h3>UG</h3>
+          <p>Kristu Jyoti College of Management and Technology (KCMT), Mahatma Gandhi University</p>
+          <h4>2020 - 2023</h4>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Projects Section -->
+  <section class="work" id="work">
+    <h2 class="heading"><i class="fas fa-laptop-code"></i> Projects <span>Made</span></h2>
+    
+    <!-- Category Filter Tabs -->
+    <div class="filter-container">
+      <button type="button" class="filter-btn active" data-filter="all">All Works</button>
+      <button type="button" class="filter-btn" data-filter="dev">Development</button>
+      <button type="button" class="filter-btn" data-filter="qa">Quality Assurance</button>
+    </div>
+
+    <div class="box-container">
+
+      <!-- Glow Fashion Store -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/glow-fashion.webp" srcset="./assets/images/projects/glow-fashion-800.webp 800w, ./assets/images/projects/glow-fashion.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="514" alt="Glow Fashion Store project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Glow Fashion Store</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: Frontend Web Development.</p>
+            <ul style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Developed a comprehensive fashion store website.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://glowthedesignerhub.vercel.app" class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i> View Project</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dental Care -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/dental-care.webp" srcset="./assets/images/projects/dental-care-800.webp 800w, ./assets/images/projects/dental-care.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="505" alt="Dental Care Hospital project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Dental Care Hospital</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: Frontend, Database.</p>
+            <ul style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Hospital Frontend and Database website for dental care.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://manjalydentalclinic.vercel.app/" class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i> View Project</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Playwright Automated Testing -->
+      <div class="box tilt" data-category="qa">
+        <img draggable="false" loading="lazy" src="./assets/images/skills/playwright.png" alt="Playwright Automated Testing project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Playwright Automated Testing</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: Playwright, Automation Testing.</p>
+            <ul
+              style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Developed automated tests for a To-Do web application using Playwright.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://www.linkedin.com/posts/sanju-antony_playwright-automationtesting-softwaretesting-activity-7459819609894891520-R9F5?utm_source=share&utm_medium=member_desktop&rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo"
+                class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i>
+                View Demo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Functional Testing with Selenium -->
+      <div class="box tilt" data-category="qa">
+        <img draggable="false" loading="lazy" src="./assets/images/skills/Selenium.png" alt="Selenium Functional Testing project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Selenium Functional Testing</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: Selenium, Automation Testing.</p>
+            <ul
+              style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Automated functional testing for an e-commerce website using Selenium.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://www.linkedin.com/posts/sanju-antony_softwaretesting-selenium-automationtesting-activity-7457632756458475520-09ZH?utm_source=share&utm_medium=member_desktop&rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo"
+                class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i>
+                View Demo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ParaBank -->
+      <div class="box tilt" data-category="qa">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/banking-qa.webp" srcset="./assets/images/projects/banking-qa-800.webp 800w, ./assets/images/projects/banking-qa.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="1024" alt="ParaBank Banking QA project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>ParaBank Banking QA</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: Manual Testing, Test Cases, Bug Report.</p>
+            <ul
+              style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Executed 100+ test cases ensuring reliable and high-quality performance.</li>
+              <li>Performed functional testing on core banking modules for smooth UX.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://www.linkedin.com/posts/sanju-antony_manual-testing-practice-defect-report-recently-activity-7456879734191411200-1njS?utm_source=share&utm_medium=member_desktop&rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo"
+                class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i>
+                View Demo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EV Charging Locator -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/ev-charging.webp" srcset="./assets/images/projects/ev-charging-800.webp 800w, ./assets/images/projects/ev-charging.webp 1138w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1138" height="753"
+          alt="EV Charging Locator project: an electric truck parked at a fast-charging station" />
+        <div class="content">
+          <div class="tag">
+            <h3>EV Charging Locator</h3>
+          </div>
+          <div class="desc">
+            <p>MERN app with map-based search.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Personal Finance Manager -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/dash1.webp" width="748" height="870" alt="Personal Finance Manager project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Personal Finance Manager</h3>
+          </div>
+          <div class="desc">
+            <p>A Website Using MERN Stack.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- MERN Authentication System -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy"
+          src="https://img.freepik.com/premium-vector/login-page-design-sign-page-design-sign-up-page-design_891938-23.jpg"
+          alt="MERN Authentication System project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>MERN Authentication System</h3>
+          </div>
+          <div class="desc">
+            <p>Login &amp; registration with JWT and bcrypt.</p>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Demoblaze -->
+      <div class="box tilt" data-category="qa">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/ecommerce-qa.webp" srcset="./assets/images/projects/ecommerce-qa-800.webp 800w, ./assets/images/projects/ecommerce-qa.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="1024" alt="Demoblaze E-commerce QA project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Demoblaze E-commerce QA</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: Manual Testing, Test Cases, Bug Report.</p>
+            <ul
+              style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Prepared &amp; executed 100+ test cases ensuring 99% bug-free deployment.</li>
+              <li>Documented bug reports with reproducible steps to accelerate resolution.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://www.linkedin.com/posts/sanju-antony_softwaretesting-manualtesting-testcases-activity-7437701441961717760-YJUf?utm_source=share&utm_medium=member_desktop&rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo"
+                class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i>
+                View Demo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIP Trunking -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/sip-trunking.webp" srcset="./assets/images/projects/sip-trunking-800.webp 800w, ./assets/images/projects/sip-trunking.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="1024" alt="SIP Trunking Docs (QA/Dev) project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3 style="font-size: 1.8rem;">SIP Trunking Docs (QA/Dev)</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: Selenium IDE, HTML, CSS, React.js.</p>
+            <ul
+              style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Engineered a documentation website for VoIP SIP trunking complexities.</li>
+              <li>Performed manual &amp; automation testing ensuring error-free performance.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://sanjuantony2255.github.io/Sip-trunking/" class="btn" target="_blank" rel="noopener noreferrer"
+                style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i> View Project</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Church Portal -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/church-portal.webp" srcset="./assets/images/projects/church-portal-800.webp 800w, ./assets/images/projects/church-portal.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="1024" alt="Church Portal (QA/Dev) project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3 style="font-size: 1.8rem;">Church Portal (QA/Dev)</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: Selenium IDE, Bug Reporting, MERN.</p>
+            <ul
+              style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Designed an intuitive UI focusing on modern UX and responsiveness.</li>
+              <li>Conducted manual &amp; automation testing using Selenium IDE.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://sanjuantony2255.github.io/Church-Website/" class="btn" target="_blank" rel="noopener noreferrer"
+                style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i> View Project</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performance Testing with JMeter -->
+      <div class="box tilt" data-category="qa">
+        <img draggable="false" loading="lazy" src="./assets/images/skills/jmeter.png" alt="JMeter Performance Testing project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>JMeter Performance Testing</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: JMeter, Load Testing.</p>
+            <ul
+              style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Executed performance and load testing on an e-commerce website.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://www.linkedin.com/posts/sanju-antony_performancetesting-jmeter-loadtesting-activity-7459189089888579585-41Vz?utm_source=share&utm_medium=member_desktop&rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo"
+                class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i>
+                View Demo</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RecruitMail Automator -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/recruitmail-automator.webp" srcset="./assets/images/projects/recruitmail-automator-800.webp 800w, ./assets/images/projects/recruitmail-automator.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="1024" alt="RecruitMail Automator project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>RecruitMail Automator</h3>
+          </div>
+          <div class="desc">
+            <p>An automated email recruitment tool.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Email Extractor Pro -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/email-extractor.webp" srcset="./assets/images/projects/email-extractor-800.webp 800w, ./assets/images/projects/email-extractor.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="1024" alt="Email Extractor Pro project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Email Extractor Pro</h3>
+          </div>
+          <div class="desc">
+            <p>A powerful email extraction and parsing application.</p>
+            <div class="btns">
+              <a href="https://sanjuantony2255.github.io/Email-Extractor-Pro/" class="btn" target="_blank" rel="noopener noreferrer"
+                style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i> View</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Car Care -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/car-care.webp" srcset="./assets/images/projects/car-care-800.webp 800w, ./assets/images/projects/car-care.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="1024" alt="Car Care project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Car Care</h3>
+          </div>
+          <div class="desc">
+            <p>Automobile maintenance and service application.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tata Tiago Digital Showroom -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/tiago-showroom.webp" srcset="./assets/images/projects/tiago-showroom-800.webp 800w, ./assets/images/projects/tiago-showroom.webp 1024w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1024" height="1024" alt="Tata Tiago Digital Showroom project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Tata Tiago Digital Showroom</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: HTML, CSS, JavaScript, Responsive Design.</p>
+            <ul style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Developed an interactive web-based digital showroom for exploring details, specifications, and aesthetics of Tata Tiago.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://sanjuantony2255.github.io/tiago_digital_showroom_/" class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i> View Project</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Testing Doctor -->
+      <div class="box tilt" data-category="qa">
+        <img draggable="false" loading="lazy" src="./assets/images/projects/testing-doctor.webp" srcset="./assets/images/projects/testing-doctor-800.webp 800w, ./assets/images/projects/testing-doctor.webp 1600w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1600" height="873" alt="Testing Doctor project preview" />
+        <div class="content">
+          <div class="tag">
+            <h3>Testing Doctor</h3>
+          </div>
+          <div class="desc" style="margin: 1rem 2rem;">
+            <p style="font-size: 1.2rem; font-weight: 600;">Tools: HTML, CSS, Markdown, Software Testing.</p>
+            <ul style="font-size: 1.15rem; padding-left: 1.5rem; text-align: left; list-style-type: disc; margin-top: 0.5rem; color: #333;">
+              <li>Created a documentation-driven platform focusing on software testing methodologies, manual testing checklist templates, and automated frameworks.</li>
+            </ul>
+            <div class="btns" style="margin-top: 1rem;">
+              <a href="https://sanjuantony2255.github.io/TestingDoctor/" class="btn" target="_blank" rel="noopener noreferrer" style="padding: 1rem 1.5rem; font-size: 1.3rem;"><i class="fas fa-eye"></i> View Project</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Autonomous Driving Assistance -->
+      <div class="box tilt" data-category="dev">
+        <img draggable="false" loading="lazy"
+          src="./assets/images/projects/autonomous-driving.webp" srcset="./assets/images/projects/autonomous-driving-800.webp 800w, ./assets/images/projects/autonomous-driving.webp 1600w" sizes="(max-width: 600px) 92vw, (max-width: 1100px) 46vw, 31vw" width="1600" height="1068" alt="Autonomous Driving Assistance project: aerial view of a road junction with vehicles marked by detection rings" />
+        <div class="content">
+          <div class="tag">
+            <h3 class="long-title">Autonomous Driving Assistance Systems Using Image Processing</h3>
+          </div>
+          <div class="desc">
+            <p>ML-based CNN System for Road Detection.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Certifications Section -->
+  <section class="certifications" id="certifications">
+    <h2 class="heading"><i class="fas fa-certificate"></i> Certifications</h2>
+    <div class="box-container">
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/testing.webp" srcset="./assets/images/certificates/testing-800.webp 800w, ./assets/images/certificates/testing.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1131" alt="Infosys Software Testing Certificate">
+        </div>
+        <div class="content">
+          <h4>Infosys Springboard Certificate For Software Testing</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/netgen.webp" srcset="./assets/images/certificates/netgen-800.webp 800w, ./assets/images/certificates/netgen.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1132" alt="MERN Stack Certificate">
+        </div>
+        <div class="content">
+          <h4>MERN Stack Certificate</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/nodejs.webp" srcset="./assets/images/certificates/nodejs-800.webp 800w, ./assets/images/certificates/nodejs.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1131" alt="Infosys Web Development Nodejs">
+        </div>
+        <div class="content">
+          <h4>Infosys Springboard Certificate For Web Development with Node.js, MongoDB and Express</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/cloud-computing-page-0001.webp" srcset="./assets/images/certificates/cloud-computing-page-0001-800.webp 800w, ./assets/images/certificates/cloud-computing-page-0001.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1148" alt="NPTEL Cloud Computing">
+        </div>
+        <div class="content">
+          <h4>NPTEL Certificate For Cloud Computing</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/hp-cyber-page-0001.webp" srcset="./assets/images/certificates/hp-cyber-page-0001-800.webp 800w, ./assets/images/certificates/hp-cyber-page-0001.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1131" alt="HP Cyber Security">
+        </div>
+        <div class="content">
+          <h4>HP Certificate For Cyber Security</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/deloitte-page-0001.webp" srcset="./assets/images/certificates/deloitte-page-0001-800.webp 800w, ./assets/images/certificates/deloitte-page-0001.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1130" alt="Deloitte Data Analytics">
+        </div>
+        <div class="content">
+          <h4>Deloitte Certificate For Data Analytics</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/ibm-se-page-0001.webp" srcset="./assets/images/certificates/ibm-se-page-0001-800.webp 800w, ./assets/images/certificates/ibm-se-page-0001.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1236" alt="IBM Software Engineering">
+        </div>
+        <div class="content">
+          <h4>IBM Certificate For Introduction to Software Engineering</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/google-ui.webp" srcset="./assets/images/certificates/google-ui-800.webp 800w, ./assets/images/certificates/google-ui.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1236" alt="Google UX Foundations">
+        </div>
+        <div class="content">
+          <h4>Google Certificate For Foundations of User Experience (UX) Design</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/mircosoft.webp" srcset="./assets/images/certificates/mircosoft-800.webp 800w, ./assets/images/certificates/mircosoft.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1236" alt="Microsoft Business Analysis">
+        </div>
+        <div class="content">
+          <h4>Microsoft Business Analysis</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/supply-chain-fundamentals.webp" srcset="./assets/images/certificates/supply-chain-fundamentals-800.webp 800w, ./assets/images/certificates/supply-chain-fundamentals.webp 1600w" sizes="(max-width: 768px) 90vw, 40vw" width="1600" height="1190" alt="Supply Chain Fundamentals">
+        </div>
+        <div class="content">
+          <h4>Supply Chain Fundamentals : Logistic &amp; Transportation (Udemy)</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/comstream-training-certificate-img.webp" srcset="./assets/images/certificates/comstream-training-certificate-img-800.webp 800w, ./assets/images/certificates/comstream-training-certificate-img.webp 1240w" sizes="(max-width: 768px) 90vw, 40vw" width="1240" height="1755" alt="Comstream Training">
+        </div>
+        <div class="content">
+          <h4>Comstream Training Certificate</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/cec-id.webp" width="677" height="1024" alt="CEC_ID">
+        </div>
+        <div class="content">
+          <h4>CEC ID</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/camerin-id-img.webp" srcset="./assets/images/certificates/camerin-id-img-800.webp 800w, ./assets/images/certificates/camerin-id-img.webp 1240w" sizes="(max-width: 768px) 90vw, 40vw" width="1240" height="1755" alt="Camerin ID">
+        </div>
+        <div class="content">
+          <h4>Camerin ID</h4>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="image">
+          <img draggable="false" loading="lazy" src="./assets/images/certificates/Kenland%20Software%20Test%20Engineer%20ID.jpeg" alt="Kenland Software Test Engineer ID">
+        </div>
+        <div class="content">
+          <h4>Kenland Software Test Engineer ID</h4>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <section class="footer">
+    <div class="box-container">
+      <div class="box">
+        <h3>Sanju's Portfolio</h3>
+        <p>Thanks for visiting! Connect with me on social platforms.</p>
+        <div class="share">
+          <a class="facebook" aria-label="Facebook" href="https://www.facebook.com/sanjuantony00" target="_blank" rel="noopener noreferrer"><i class="fab fa-facebook"></i></a>
+          <a class="instagram" aria-label="Instagram" href="https://www.instagram.com/sanju_antony_/?hl=en" target="_blank" rel="noopener noreferrer"><i class="fab fa-instagram"></i></a>
+          <a class="linkedin" aria-label="LinkedIn" href="https://www.linkedin.com/in/sanju-antony" target="_blank" rel="noopener noreferrer"><i class="fab fa-linkedin"></i></a>
+          <a class="github" aria-label="GitHub" href="https://github.com/sanjuantony2255" target="_blank" rel="noopener noreferrer"><i class="fab fa-github"></i></a>
+        </div>
+        <a class="bmc-btn" href="./support.html"><i class="fas fa-mug-hot"></i><span>Buy Me a Coffee</span></a>
+      </div>
+
+      <div class="box">
+        <h3>Contact Info</h3>
+        <div class="contact-details">
+          <p><i class="fas fa-phone"></i> <a class="contact-link" href="tel:+918921399907">+91&nbsp;8921399907</a></p>
+          <p><i class="fas fa-envelope"></i> <a class="contact-link" href="mailto:sanjuantony01@gmail.com">sanjuantony01@gmail.com</a></p>
+          <p><i class="fas fa-map-marked-alt"></i> Kottayam, Kerala</p>
+        </div>
+      </div>
+    </div>
+    <h1 class="credit">Designed &amp; Developed with <i class="fa fa-heart"></i> by <a href="#home">Sanju Antony</a></h1>
+  </section>
+
+  <a href="#home" class="fas fa-angle-up" id="scroll-top" aria-label="Back to top"></a>
+
+  <!-- Scripts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/typed.js/2.0.5/typed.min.js"></script>
+  <script src="./assets/js/particles.min.js"></script>
+  <script src="./assets/js/app.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/vanilla-tilt/1.7.0/vanilla-tilt.min.js"></script>
+  <script src="https://unpkg.com/scrollreveal"></script>
+  <script src="./assets/js/script.js"></script>
+</body>
+
+</html>
