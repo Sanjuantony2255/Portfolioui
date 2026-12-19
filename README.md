@@ -1,10 +1,11 @@
 # Sanju Antony — Portfolio
 
-Static portfolio site (HTML, CSS, JavaScript) in three looks: light, dark and 3D. No build step is needed to deploy it.
+Static portfolio site (HTML, CSS, JavaScript) in four looks: light, dark, 3D and Drive. No build step is needed to deploy it.
 
 - `index.html` — light theme (home page)
 - `night-mode/index.html` — dark theme
 - `3d/index.html` — 3D mode, built with [Three.js](https://threejs.org/)
+- `drive/index.html` — Drive mode: a Three.js car drives along a night road and stops at every part of the profile
 - `support.html`, `night-mode/support.html`, `3d/support.html` — Buy Me a Coffee support page with a "Back to Portfolio" button
 
 ## Deploy on GitHub Pages
@@ -38,5 +39,29 @@ npx esbuild 3d/src/scene.js --bundle --minify --format=iife --target=es2020 --ou
 ```
 
 Visitors who prefer reduced motion get a still scene, and browsers without WebGL get a CSS version of the page.
+
+## Drive mode
+
+The Drive page turns the profile into a road trip. Scrolling is the throttle: the car drives along a winding night road and parks at a billboard for each stop (Start, About, Experience, Skills, Education, Projects, Certificates, Contact) while that stop's card shows the details. Scroll back and it reverses.
+
+- **Auto tour** drives to every stop on its own; **Next stop**, the trip-meter markers and in-page links drive to one stop.
+- **Horn** (H key, or tap the car) and **headlights** (L key) are on the dashboard; N drives to the next stop.
+- On phones the car stays in the top half of the screen and the cards rise from below; the trip meter and dashboard become bars.
+- Everything (road, car, trees, billboards, sky) is drawn in code, so there are no model files to load.
+
+Files:
+
+- `drive/src/drive.js` — the Three.js source (scene, car, scroll-to-drive logic, dashboard)
+- `drive/assets/js/drive.min.js` — the bundled copy the page loads
+- `drive/assets/css/style.css` — layout for desktop, tablet and phone
+
+After editing `drive/src/drive.js`, rebuild the bundle from the repository root:
+
+```
+npm install three esbuild
+npx esbuild drive/src/drive.js --bundle --minify --format=iife --target=es2020 --outfile=drive/assets/js/drive.min.js
+```
+
+Browsers without WebGL still get every card as a normal scrolling page.
 
 # sanjuantony
