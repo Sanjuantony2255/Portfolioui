@@ -5,7 +5,7 @@ Static portfolio site (HTML, CSS, JavaScript) in four looks: light, dark, 3D and
 - `index.html` — light theme (home page)
 - `night-mode/index.html` — dark theme
 - `3d/index.html` — 3D mode, built with [Three.js](https://threejs.org/)
-- `drive/index.html` — Drive mode: a Three.js car drives along a night road and stops at every part of the profile
+- `drive/index.html` — Drive mode: a Three.js Defender-style 4x4 drives along a night road and stops at every part of the profile
 - `support.html`, `night-mode/support.html`, `3d/support.html` — Buy Me a Coffee support page with a "Back to Portfolio" button
 
 ## Deploy on GitHub Pages
@@ -42,7 +42,7 @@ Visitors who prefer reduced motion get a still scene, and browsers without WebGL
 
 ## Drive mode
 
-The Drive page turns the profile into a road trip. Scrolling is the throttle: the car drives along a winding night road and parks at a billboard for each stop (Start, About, Experience, Skills, Education, Projects, Certificates, Contact) while that stop's card shows the details. Scroll back and it reverses.
+The Drive page turns the profile into a road trip. Scrolling is the throttle: a Defender-style 4x4 (boxy body, roof rack, snorkel, rear spare wheel, round headlights) drives along a winding night road and parks at a billboard for each stop (Start, About, Experience, Skills, Education, Projects, Certificates, Contact) while that stop's card shows the details. Scroll back and it reverses.
 
 - **Auto tour** drives to every stop on its own; **Next stop**, the trip-meter markers and in-page links drive to one stop.
 - **Horn** (H key, or tap the car) and **headlights** (L key) are on the dashboard; N drives to the next stop.

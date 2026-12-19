@@ -54,6 +54,7 @@ import {
   SRGBColorSpace,
   Sprite,
   SpriteMaterial,
+  TorusGeometry,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -613,154 +614,232 @@ function drawPlate(c) {
   ctx.fillText('SANJU', c.width / 2, c.height / 2 + 2);
 }
 
-/* A small coupe built from extruded side profiles. Local +Z is forward. */
+/* A boxy Defender-style 4x4 built from extruded side profiles and boxes.
+   Local +Z is forward, local +X is the car's left side. No badges or logos. */
 function buildCar(envMap) {
   const car = new Group();
   const body = new Group();
   car.add(body);
 
   const paint = new MeshPhysicalMaterial({
-    color: '#ff2f78',
-    metalness: 0.55,
-    roughness: 0.32,
-    clearcoat: 1,
-    clearcoatRoughness: 0.12,
+    color: '#ecebe4',
+    metalness: 0.25,
+    roughness: 0.42,
+    clearcoat: 0.7,
+    clearcoatRoughness: 0.2,
     envMap,
-    envMapIntensity: 0.55,
+    envMapIntensity: 0.5,
+  });
+  const roofPaint = new MeshPhysicalMaterial({
+    color: '#17171c',
+    metalness: 0.3,
+    roughness: 0.35,
+    clearcoat: 0.8,
+    envMap,
+    envMapIntensity: 0.6,
   });
   const glass = new MeshPhysicalMaterial({
-    color: '#0a0c18',
+    color: '#090b16',
     metalness: 0.3,
-    roughness: 0.06,
+    roughness: 0.05,
     envMap,
-    envMapIntensity: 1.1,
+    envMapIntensity: 1.2,
+    side: DoubleSide,
   });
-  const trim = new MeshStandardMaterial({ color: '#0d0c14', roughness: 0.6, metalness: 0.3 });
-  const rubber = new MeshStandardMaterial({ color: '#111015', roughness: 0.9 });
-  const rimMat = new MeshStandardMaterial({ color: '#c9cbe0', metalness: 0.9, roughness: 0.25, envMap, envMapIntensity: 0.9 });
+  const trim = new MeshStandardMaterial({ color: '#121116', roughness: 0.75, metalness: 0.15 });
+  const metal = new MeshStandardMaterial({ color: '#2a2a33', roughness: 0.45, metalness: 0.7, envMap, envMapIntensity: 0.6 });
+  const rubber = new MeshStandardMaterial({ color: '#141317', roughness: 0.95, flatShading: true });
+  const rimMat = new MeshStandardMaterial({ color: '#b9bcc9', metalness: 0.85, roughness: 0.3, envMap, envMapIntensity: 0.9 });
   const headMat = new MeshBasicMaterial({ color: '#e9f6ff' });
+  const amberMat = new MeshBasicMaterial({ color: '#ff9f2e' });
   const tailMat = new MeshStandardMaterial({ color: '#3a0008', emissive: '#ff1030', emissiveIntensity: 1.6 });
   const revMat = new MeshStandardMaterial({ color: '#222', emissive: '#ffffff', emissiveIntensity: 0 });
   const neonMat = new MeshBasicMaterial({ color: PALETTE.cyan });
 
-  // Side profile of the lower body (x = forward, y = up), with wheel arches
-  const s = new Shape();
-  s.moveTo(-2.2, 0.34);
-  s.absarc(-1.4, 0.36, 0.56, Math.PI, 0, true);
-  s.lineTo(0.84, 0.34);
-  s.absarc(1.4, 0.36, 0.56, Math.PI, 0, true);
-  s.lineTo(2.2, 0.34);
-  s.lineTo(2.32, 0.48);
-  s.lineTo(2.36, 0.66);
-  s.lineTo(2.24, 0.8);
-  s.lineTo(1.3, 0.97);
-  s.lineTo(-1.5, 1.02);
-  s.lineTo(-2.16, 0.98);
-  s.lineTo(-2.3, 0.88);
-  s.lineTo(-2.28, 0.5);
-  s.lineTo(-2.2, 0.34);
-  const lower = new ExtrudeGeometry(s, {
-    depth: 1.62,
-    bevelEnabled: true,
-    bevelThickness: 0.12,
-    bevelSize: 0.08,
-    bevelSegments: 4,
-    curveSegments: 18,
-  });
-  lower.translate(0, 0, -0.81);
-  lower.rotateY(-Math.PI / 2);
-  body.add(new Mesh(lower, paint));
-
-  // Glass cabin, narrower than the body
-  const c = new Shape();
-  c.moveTo(1.34, 0.95);
-  c.lineTo(0.36, 1.42);
-  c.lineTo(-0.56, 1.44);
-  c.lineTo(-1.56, 1.0);
-  c.lineTo(-1.56, 0.95);
-  c.lineTo(1.34, 0.95);
-  const cabin = new ExtrudeGeometry(c, {
-    depth: 1.34,
-    bevelEnabled: true,
-    bevelThickness: 0.08,
-    bevelSize: 0.05,
-    bevelSegments: 3,
-  });
-  cabin.translate(0, 0, -0.67);
-  cabin.rotateY(-Math.PI / 2);
-  body.add(new Mesh(cabin, glass));
-
-  // Painted roof, A/B pillars
-  const r = new Shape();
-  r.moveTo(0.46, 1.36);
-  r.lineTo(0.32, 1.48);
-  r.lineTo(-0.52, 1.5);
-  r.lineTo(-0.74, 1.38);
-  r.lineTo(0.46, 1.36);
-  const roof = new ExtrudeGeometry(r, { depth: 1.44, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2 });
-  roof.translate(0, 0, -0.72);
-  roof.rotateY(-Math.PI / 2);
-  body.add(new Mesh(roof, paint));
-  const pillar = new Mesh(new BoxGeometry(1.53, 0.46, 0.09), paint);
-  pillar.position.set(0, 1.2, -0.12);
-  body.add(pillar);
-
-  // Lights, grille, plates, mirrors
+  const extrudeSide = (shape, width, bevel, mat) => {
+    const g = new ExtrudeGeometry(shape, {
+      depth: width - bevel * 2,
+      bevelEnabled: bevel > 0,
+      bevelThickness: bevel,
+      bevelSize: bevel * 0.8,
+      bevelSegments: 3,
+      curveSegments: 20,
+    });
+    g.translate(0, 0, -(width - bevel * 2) / 2);
+    g.rotateY(-Math.PI / 2);
+    const m = new Mesh(g, mat);
+    body.add(m);
+    return m;
+  };
   const addBox = (w, h, d, mat, x, y, z, parent = body) => {
     const m = new Mesh(new BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     parent.add(m);
     return m;
   };
-  // (the body bevel pushes the skin out by ~0.08, so lights sit just outside it)
-  addBox(0.46, 0.1, 0.06, headMat, 0.58, 0.72, 2.43);
-  addBox(0.46, 0.1, 0.06, headMat, -0.58, 0.72, 2.43);
-  addBox(1.62, 0.035, 0.04, neonMat, 0, 0.79, 2.38); // light bar
-  addBox(0.95, 0.15, 0.06, trim, 0, 0.5, 2.45); // grille
-  addBox(1.9, 0.07, 0.16, trim, 0, 0.36, 2.36); // splitter
-  addBox(1.7, 0.09, 0.06, tailMat, 0, 0.78, -2.4); // full-width tail light
-  addBox(0.24, 0.07, 0.05, revMat, 0.55, 0.6, -2.4);
-  addBox(0.24, 0.07, 0.05, revMat, -0.55, 0.6, -2.4);
-  addBox(1.72, 0.12, 0.3, trim, 0, 0.36, -2.22); // diffuser
-  [0.97, -0.97].forEach((x) => {
-    addBox(0.04, 0.035, 3.6, neonMat, x, 0.9, 0.05); // neon side stripe
-    addBox(0.06, 0.12, 1.76, trim, x * 0.99, 0.4, 0); // side skirt between the wheels
-    addBox(0.16, 0.11, 0.26, paint, x * 1.02, 1.03, 1.05); // mirror
+
+  const WHEEL_R = 0.46;
+  const AXLE = 1.3; // half wheelbase
+  const BOTTOM = 0.55; // high ground clearance
+  const ARCH_R = 0.66;
+  const a0 = Math.asin((BOTTOM - WHEEL_R) / ARCH_R);
+
+  // Lower body: flat sides, near-vertical nose, flat bonnet, square tail, wheel arches cut out
+  const s = new Shape();
+  s.moveTo(-2.15, BOTTOM);
+  s.absarc(-AXLE, WHEEL_R, ARCH_R, Math.PI - a0, a0, true);
+  s.absarc(AXLE, WHEEL_R, ARCH_R, Math.PI - a0, a0, true);
+  s.lineTo(2.17, BOTTOM);
+  s.lineTo(2.2, 1.12);
+  s.lineTo(2.12, 1.19);
+  s.lineTo(0.98, 1.23);
+  s.lineTo(-2.15, 1.23);
+  s.lineTo(-2.15, BOTTOM);
+  extrudeSide(s, 1.92, 0.06, paint);
+
+  // Upper body (greenhouse): slightly narrower, almost upright windscreen, flat roof
+  const c = new Shape();
+  c.moveTo(1.0, 1.2);
+  c.lineTo(0.84, 1.9);
+  c.lineTo(-2.1, 1.9);
+  c.lineTo(-2.12, 1.2);
+  c.lineTo(1.0, 1.2);
+  extrudeSide(c, 1.82, 0.05, paint);
+
+  // Contrast roof and the little "alpine" windows along the roof edge
+  addBox(1.86, 0.07, 2.98, roofPaint, 0, 1.94, -0.62);
+  [0.92, -0.92].forEach((x) => {
+    for (let k = 0; k < 3; k++) addBox(0.02, 0.06, 0.42, glass, x * 1.005, 1.85, -0.55 - k * 0.52);
   });
 
-  const plateTex = texFrom(drawPlateCanvas());
-  const plateMat = new MeshBasicMaterial({ map: plateTex });
+  // Glass panes, set just proud of the panels
+  const pane = (w, h, x, y, z, ry, rx = 0) => {
+    const m = new Mesh(new PlaneGeometry(w, h), glass);
+    m.position.set(x, y, z);
+    m.rotation.set(rx, ry, 0, 'YXZ');
+    body.add(m);
+  };
+  const tilt = Math.atan2(0.16, 0.7);
+  pane(1.58, 0.56, 0, 1.56, 0.978, 0, -tilt); // windscreen
+  [1, -1].forEach((side) => {
+    const x = side * 0.922;
+    const ry = side * (Math.PI / 2);
+    pane(0.8, 0.4, x, 1.56, 0.36, ry); // front door
+    pane(0.78, 0.4, x, 1.56, -0.6, ry); // rear door
+    pane(0.86, 0.4, x, 1.56, -1.6, ry); // rear quarter
+  });
+  pane(1.2, 0.34, 0, 1.68, -2.178, Math.PI); // rear door window
+
+  // Front: horizontal grille, round headlights with LED rings, indicators, bumper, skid plate
+  addBox(1.0, 0.3, 0.05, trim, 0, 0.93, 2.24);
+  for (let k = 0; k < 3; k++) addBox(0.94, 0.025, 0.02, metal, 0, 0.85 + k * 0.08, 2.27);
+  const lampGeo = new CylinderGeometry(0.15, 0.15, 0.05, 28);
+  lampGeo.rotateX(Math.PI / 2);
+  const ringGeo = new TorusGeometry(0.175, 0.022, 8, 32);
+  [0.7, -0.7].forEach((x) => {
+    const lamp = new Mesh(lampGeo, headMat);
+    lamp.position.set(x, 0.95, 2.245);
+    body.add(lamp);
+    const ring = new Mesh(ringGeo, neonMat);
+    ring.position.set(x, 0.95, 2.27);
+    body.add(ring);
+    addBox(0.07, 0.12, 0.04, amberMat, Math.sign(x) * 0.92, 0.95, 2.25);
+  });
+  addBox(2.02, 0.24, 0.3, trim, 0, 0.64, 2.2); // front bumper
+  addBox(1.2, 0.08, 0.5, metal, 0, 0.5, 2.05); // skid plate
+  [0.45, -0.45].forEach((x) => addBox(0.08, 0.1, 0.12, metal, x, 0.62, 2.38)); // tow eyes
+
+  // Black wheel-arch flares
+  const flare = new Shape();
+  flare.moveTo(Math.cos(a0) * 0.76, WHEEL_R + Math.sin(a0) * 0.76);
+  flare.absarc(0, WHEEL_R, 0.76, a0, Math.PI - a0, false);
+  flare.lineTo(-Math.cos(a0) * ARCH_R, WHEEL_R + Math.sin(a0) * ARCH_R);
+  flare.absarc(0, WHEEL_R, ARCH_R - 0.02, Math.PI - a0, a0, true);
+  const flareGeo = new ExtrudeGeometry(flare, { depth: 0.16, bevelEnabled: false, curveSegments: 20 });
+  flareGeo.rotateY(-Math.PI / 2);
+  [AXLE, -AXLE].forEach((z) =>
+    [1, -1].forEach((side) => {
+      const m = new Mesh(flareGeo, trim);
+      m.position.set(side > 0 ? 1.06 : -0.9, 0, z);
+      body.add(m);
+    })
+  );
+
+  // Side steps, mirrors, door handles, snorkel on the right wing
+  [0.99, -0.99].forEach((x) => {
+    addBox(0.16, 0.06, 1.15, metal, x, 0.5, -0.02);
+    addBox(0.18, 0.16, 0.2, trim, x, 1.42, 0.86);
+    addBox(0.03, 0.03, 0.14, metal, x * 0.985, 1.15, 0.05);
+    addBox(0.03, 0.03, 0.14, metal, x * 0.985, 1.15, -0.95);
+  });
+  const snorkel = new Mesh(new CylinderGeometry(0.06, 0.07, 0.95, 10), trim);
+  snorkel.position.set(-1.02, 1.5, 1.0);
+  body.add(snorkel);
+  addBox(0.16, 0.12, 0.2, trim, -1.02, 2.0, 1.04);
+  addBox(0.1, 0.1, 0.24, trim, -0.98, 1.08, 1.1);
+
+  // Roof rack
+  [0.84, -0.84].forEach((x) => addBox(0.05, 0.06, 2.7, metal, x, 2.05, -0.62));
+  for (let k = 0; k < 6; k++) addBox(1.7, 0.035, 0.04, metal, 0, 2.06, 0.66 - k * 0.52);
+  for (let k = 0; k < 4; k++) [0.84, -0.84].forEach((x) => addBox(0.05, 0.1, 0.05, metal, x, 2.0, 0.6 - k * 0.83));
+  addBox(1.5, 0.08, 0.1, trim, 0, 2.12, 0.62); // light bar housing
+  addBox(1.4, 0.035, 0.02, headMat, 0, 2.12, 0.68);
+
+  // Rear: square tail lights, bumper, spare wheel on the side-hinged door
+  [0.8, -0.8].forEach((x) => {
+    addBox(0.15, 0.3, 0.05, tailMat, x, 1.06, -2.225);
+    addBox(0.15, 0.08, 0.05, revMat, x, 0.84, -2.225);
+  });
+  addBox(2.0, 0.2, 0.26, trim, 0, 0.6, -2.18);
+
+  const tyreGeo = new CylinderGeometry(WHEEL_R, WHEEL_R, 0.34, 16);
+  tyreGeo.rotateZ(Math.PI / 2);
+  const sidewallGeo = new CylinderGeometry(WHEEL_R * 0.86, WHEEL_R * 0.86, 0.35, 24);
+  sidewallGeo.rotateZ(Math.PI / 2);
+  const rimGeo = new CylinderGeometry(0.27, 0.27, 0.36, 20);
+  rimGeo.rotateZ(Math.PI / 2);
+  const spokeGeo = new BoxGeometry(0.05, 0.48, 0.07);
+
+  const spare = new Group();
+  const spareTyre = new Mesh(tyreGeo, rubber);
+  spareTyre.rotation.y = Math.PI / 2;
+  spare.add(spareTyre);
+  const coverGeo = new CylinderGeometry(0.36, 0.36, 0.06, 28);
+  coverGeo.rotateX(Math.PI / 2);
+  const cover = new Mesh(coverGeo, trim);
+  cover.position.z = -0.17;
+  spare.add(cover);
+  spare.position.set(0.12, 1.19, -2.39);
+  body.add(spare);
+
+  const plateMat = new MeshBasicMaterial({ map: texFrom(drawPlateCanvas()) });
   const plateF = new Mesh(new PlaneGeometry(0.62, 0.16), plateMat);
-  plateF.position.set(0, 0.5, 2.485);
+  plateF.position.set(0, 0.64, 2.355);
   body.add(plateF);
-  const plateR = plateF.clone();
-  plateR.position.set(0, 0.56, -2.43);
+  const plateR = new Mesh(new PlaneGeometry(0.5, 0.13), plateMat);
+  plateR.position.set(0.12, 1.19, -2.6);
   plateR.rotation.y = Math.PI;
   body.add(plateR);
 
-  // Wheels: tyre + rim + spokes so the spin is visible
-  const tyreGeo = new CylinderGeometry(0.4, 0.4, 0.3, 28);
-  tyreGeo.rotateZ(Math.PI / 2);
-  const rimGeo = new CylinderGeometry(0.26, 0.26, 0.31, 20);
-  rimGeo.rotateZ(Math.PI / 2);
-  const spokeGeo = new BoxGeometry(0.04, 0.46, 0.06);
+  // Wheels: chunky faceted tyres + rims + spokes so the spin is visible
   const wheels = [];
   const pivots = [];
   [
-    [0.86, 1.4, true],
-    [-0.86, 1.4, true],
-    [0.86, -1.4, false],
-    [-0.86, -1.4, false],
+    [0.87, AXLE, true],
+    [-0.87, AXLE, true],
+    [0.87, -AXLE, false],
+    [-0.87, -AXLE, false],
   ].forEach(([x, z, front]) => {
     const pivot = new Group();
-    pivot.position.set(x, 0.4, z);
+    pivot.position.set(x, WHEEL_R, z);
     const wheel = new Group();
     wheel.add(new Mesh(tyreGeo, rubber));
+    wheel.add(new Mesh(sidewallGeo, trim));
     wheel.add(new Mesh(rimGeo, rimMat));
     const side = Math.sign(x);
     for (let k = 0; k < 5; k++) {
-      const sp = new Mesh(spokeGeo, trim);
-      sp.position.x = side * 0.16;
+      const sp = new Mesh(spokeGeo, metal);
+      sp.position.x = side * 0.17;
       sp.rotation.x = (k / 5) * Math.PI;
       wheel.add(sp);
     }
@@ -773,8 +852,8 @@ function buildCar(envMap) {
   // Neon underglow (also reads as a soft shadow)
   const glowTex = radialTexture('rgba(255,255,255,0.9)', 'rgba(255,255,255,0.35)');
   const under = new Mesh(
-    new PlaneGeometry(4.2, 7.2),
-    new MeshBasicMaterial({ map: glowTex, color: PALETTE.violet, transparent: true, opacity: 0.85, blending: AdditiveBlending, depthWrite: false })
+    new PlaneGeometry(4.4, 7.4),
+    new MeshBasicMaterial({ map: glowTex, color: PALETTE.violet, transparent: true, opacity: 0.75, blending: AdditiveBlending, depthWrite: false })
   );
   under.rotation.x = -Math.PI / 2;
   under.position.y = 0.06;
@@ -795,23 +874,22 @@ function buildCar(envMap) {
   beamGeo.translate(0, 0, 6.5);
   const beams = [];
   const spots = [];
-  const spotXs = LOW ? [0] : [0.6, -0.6];
-  [0.6, -0.6].forEach((x) => {
+  [0.7, -0.7].forEach((x) => {
     const beam = new Mesh(beamGeo, beamMat);
-    beam.position.set(x, 0.74, 2.32);
-    beam.rotation.x = 0.05;
+    beam.position.set(x, 0.95, 2.28);
+    beam.rotation.x = 0.07;
     car.add(beam);
     beams.push(beam);
   });
-  spotXs.forEach((x) => {
+  (LOW ? [0] : [0.7, -0.7]).forEach((x) => {
     const spot = new SpotLight('#dfefff', LOW ? 260 : 160, 60, 0.42, 0.6, 1.4);
-    spot.position.set(x, 0.75, 2.2);
+    spot.position.set(x, 0.96, 2.2);
     spot.target.position.set(x * 1.6, 0, 16);
     car.add(spot, spot.target);
     spots.push(spot);
   });
 
-  return { car, body, wheels, pivots, spots, beams, beamMat, headMat, tailMat, revMat, neonMat, meshes: car };
+  return { car, body, wheels, pivots, spots, beams, beamMat, headMat, tailMat, revMat, neonMat, wheelRadius: WHEEL_R };
 }
 
 function drawPlateCanvas() {
@@ -1047,7 +1125,15 @@ function initScene() {
   const dummy = new Object3D();
   const f = { p: new Vector3(), t: new Vector3(), r: new Vector3() };
   const lampStep = 26;
-  const lampN = Math.floor(L / lampStep);
+  // Lamps every 26 units, but none right around a stop, so the parked shots stay clear
+  const lampSlots = [];
+  for (let i = 0; i < Math.floor(L / lampStep); i++) {
+    const d = (i + 0.5) * lampStep;
+    let nearStop = false;
+    for (let k = 0; k < S; k++) if (d > stopDist(k) - 22 && d < stopDist(k) + 24) nearStop = true;
+    if (!nearStop) lampSlots.push(i);
+  }
+  const lampN = lampSlots.length;
   const poleGeo = new CylinderGeometry(0.09, 0.13, 6.4, 6);
   poleGeo.translate(0, 3.2, 0);
   const armGeo = new BoxGeometry(2.0, 0.09, 0.09);
@@ -1074,7 +1160,7 @@ function initScene() {
     lampN
   );
   const haloPos = [];
-  for (let i = 0; i < lampN; i++) {
+  lampSlots.forEach((i, j) => {
     const d = (i + 0.5) * lampStep;
     frameAt(d, f);
     const side = i % 2 === 0 ? -1 : 1;
@@ -1088,17 +1174,17 @@ function initScene() {
     dummy.rotation.set(0, Math.atan2(-dz, dx), 0);
     dummy.scale.setScalar(1);
     dummy.updateMatrix();
-    poles.setMatrixAt(i, dummy.matrix);
-    arms.setMatrixAt(i, dummy.matrix);
-    heads.setMatrixAt(i, dummy.matrix);
+    poles.setMatrixAt(j, dummy.matrix);
+    arms.setMatrixAt(j, dummy.matrix);
+    heads.setMatrixAt(j, dummy.matrix);
     const hx = x + dx * 1.75;
     const hz = z + dz * 1.75;
     haloPos.push(hx, 6.1, hz);
     dummy.position.set(hx, 0.05, hz);
     dummy.rotation.set(-Math.PI / 2, 0, 0);
     dummy.updateMatrix();
-    pools.setMatrixAt(i, dummy.matrix);
-  }
+    pools.setMatrixAt(j, dummy.matrix);
+  });
   scene.add(poles, arms, heads, pools);
   const haloGeo = new BufferGeometry();
   haloGeo.setAttribute('position', new Float32BufferAttribute(haloPos, 3));
@@ -1271,10 +1357,12 @@ function initScene() {
   scene.add(C.car);
 
   /* ---- Camera rig ---- */
-  const CHASE_POS = new Vector3(0, 3.0, -8.6);
-  const CHASE_LOOK = new Vector3(0, 1.2, 5);
-  const PARK_POS = new Vector3(6.6, 2.6, -6.6);
-  const PARK_LOOK = new Vector3(-2.6, 2.0, 3.8);
+  const CHASE_POS = new Vector3(0, 3.5, -9.4);
+  const CHASE_LOOK = new Vector3(0, 1.5, 5);
+  const PARK_POS = new Vector3(7.6, 2.7, -5.0); // rear three-quarter: side profile, spare wheel, billboard behind
+  const PARK_LOOK = new Vector3(-2.4, 2.2, 3.6);
+  const START_POS = new Vector3(5.6, 2.1, 7.2); // start line: front three-quarter (headlights and grille)
+  const START_LOOK = new Vector3(-0.4, 1.3, 0.4);
   let framing = 1;
   let baseFov = 50;
 
@@ -1377,7 +1465,7 @@ function initScene() {
     const kappa = wrapAngle(yaw2 - yaw) / 5;
     steer = damp(steer, clamp(Math.atan(2.8 * kappa) * 1.8, -0.5, 0.5), 8, dt);
     C.pivots.forEach((p) => (p.rotation.y = steer));
-    spin += ds / 0.4;
+    spin += ds / C.wheelRadius;
     C.wheels.forEach((w) => (w.rotation.x = spin));
     const rollT = clamp(kappa * speed * Math.abs(speed) * 0.0011, -0.06, 0.06);
     const pitchT = clamp(-accel * 0.0035 * Math.sign(speed || 1), -0.035, 0.045);
@@ -1399,8 +1487,10 @@ function initScene() {
     const moving = Math.abs(speed) > 2.2 ? 1 : 0;
     parked = damp(parked, 1 - moving, moving ? 2.4 : 1.1, dt);
     const k = smooth(clamp(parked, 0, 1));
-    off.lerpVectors(CHASE_POS, PARK_POS, k);
-    look.lerpVectors(CHASE_LOOK, PARK_LOOK, k);
+    const atStart = carS < 0.5;
+    off.lerpVectors(CHASE_POS, atStart ? START_POS : PARK_POS, k);
+    look.lerpVectors(CHASE_LOOK, atStart ? START_LOOK : PARK_LOOK, k);
+    if (atStart) off.x += Math.sin(Math.PI * k) * 3; // swing wide around the car, not through it
     if (!reduceMotion) {
       off.x += Math.sin(time * 0.35) * 0.6 * k;
       off.y += Math.sin(time * 0.5) * 0.15 * k;
