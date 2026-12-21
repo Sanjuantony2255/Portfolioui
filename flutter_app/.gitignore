@@ -1,0 +1,23 @@
+# Generated in CI (see .github/workflows/build-apk.yml): `flutter create` makes the Android
+# project and tools/prepare-flutter-app.mjs copies the website into assets/web.
+android/
+ios/
+web/
+linux/
+macos/
+windows/
+test/
+assets/web/
+README.md
+.metadata
+
+# Flutter build output and tooling
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+*.iml
+.idea/

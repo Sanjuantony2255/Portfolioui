@@ -1,0 +1,103 @@
+name: Build Android APK (Flutter)
+
+# Builds the portfolio as an Android app: a Flutter WebView over a copy of the website,
+# served from the app's own 127.0.0.1 server (see flutter_app/lib). The installable APK is
+# attached to each run as the "sanju-antony-portfolio-apk" artifact.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    name: Flutter release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      # Java 21 or newer: the Android lint step of a release build calls List.removeLast(), which
+      # Java 17 does not have, and the build fails there with NoSuchMethodError
+      - name: Set up Java (JDK 21)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3' # pinned, so a new Flutter release cannot break the build
+          cache: true
+
+      - name: Flutter version
+        run: flutter --version
+
+      - name: Create the Android project
+        working-directory: flutter_app
+        run: |
+          flutter create --platforms=android --org com.sanjuantony --project-name portfolio .
+          rm -rf test
+
+      - name: Bundle the website and configure Android
+        run: node tools/prepare-flutter-app.mjs
+
+      - name: App icon from the site logo
+        run: |
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+          fi
+          res=flutter_app/android/app/src/main/res
+          for entry in "mdpi:48" "hdpi:72" "xhdpi:96" "xxhdpi:144" "xxxhdpi:192"; do
+            dir="$res/mipmap-${entry%%:*}"
+            size="${entry##*:}"
+            mkdir -p "$dir"
+            convert assets/images/logo.png -background '#07060e' -alpha remove -alpha off \
+              -resize "${size}x${size}" -gravity center -extent "${size}x${size}" "$dir/ic_launcher.png"
+          done
+
+      - name: Get packages
+        working-directory: flutter_app
+        run: flutter pub get
+
+      - name: Analyze the Dart code
+        working-directory: flutter_app
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build release APK
+        working-directory: flutter_app
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Name the APK
+        run: cp flutter_app/build/app/outputs/flutter-apk/app-release.apk sanju-antony-portfolio.apk
+
+      - name: Check the APK
+        run: |
+          apk=sanju-antony-portfolio.apk
+          unzip -l "$apk" > apk-files.txt
+          for page in index.html drive/index.html drive/assets/js/drive.min.js 3d/index.html night-mode/index.html; do
+            grep -q "assets/flutter_assets/assets/web/$page" apk-files.txt || { echo "::error::$page is missing from the APK"; exit 1; }
+          done
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$tools/apksigner" verify "$apk"
+          "$tools/aapt2" dump badging "$apk" | grep -E "^package|^application-label:|launchable-activity"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: sanju-antony-portfolio-apk
+          path: sanju-antony-portfolio.apk
+          if-no-files-found: error
+          retention-days: 30

@@ -425,16 +425,16 @@ html::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.09);
 }
 
-/* same yellow Buy Me a Coffee button as the light and dark modes */
+/* same yellow Buy Me a Coffee icon button as the light and dark modes */
 .bmc-btn {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  height: 50px;
-  padding: 0 22px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 700;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 19px;
   color: #0d0c22;
   background: #ffdd00;
   box-shadow: 0 10px 26px -10px rgba(255, 221, 0, 0.6);
@@ -446,6 +446,17 @@ html::-webkit-scrollbar-thumb {
   color: #0d0c22;
   background: #ffe84d;
   transform: translateY(-2px);
+}
+
+/* Support page: the button carries a text label, so it is a pill instead of a circle */
+.support-actions .bmc-btn {
+  width: auto;
+  gap: 10px;
+  padding: 0 16px;
+  white-space: nowrap;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .icon-btn {
@@ -726,11 +737,11 @@ html::-webkit-scrollbar-thumb {
   }
 
   .orbit-chip:nth-child(1) {
-    left: -6%;
+    left: -2%;
   }
 
   .orbit-chip:nth-child(2) {
-    right: -8%;
+    right: -2%;
   }
 
   .hero-socials .bmc-btn {

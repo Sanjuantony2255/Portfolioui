@@ -1141,7 +1141,8 @@ header .navbar ul li a.active::after {
   }
 }
 
-@media (max-width: 768px) {
+/* Menu button: the links do not fit beside the logo below this width */
+@media (max-width: 991px) {
   #menu {
     display: block;
   }
@@ -1190,7 +1191,9 @@ header .navbar ul li a.active::after {
   header .navbar ul li a::after {
     display: none;
   }
-  
+}
+
+@media (max-width: 768px) {
   .home {
     flex-direction: column-reverse;
     text-align: center;
@@ -1296,19 +1299,20 @@ header .navbar ul li a.active::after {
 }
 
 
-/* Buy Me a Coffee button */
+/* Buy Me a Coffee icon button */
 .bmc-btn {
   display: inline-flex;
   align-items: center;
-  gap: 1rem;
+  justify-content: center;
+  width: 4.4rem;
+  height: 4.4rem;
   margin-top: 1.5rem;
-  padding: 1.1rem 2.2rem;
-  border-radius: 4rem;
+  padding: 0;
+  border-radius: 50%;
   background: #ffdd00;
   color: #0d0c22;
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 1.9rem;
+  line-height: 1;
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.25);
   transition: transform 0.2s ease, background 0.2s ease;
 }

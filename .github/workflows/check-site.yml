@@ -1,0 +1,47 @@
+name: Check site
+
+# GitHub Pages serves this repository as it is (Settings → Pages → Deploy from a branch).
+# This check makes sure what it serves works: the 3D and Drive bundles match their sources,
+# and every local file a page links to exists with the exact same letter case
+# (Pages runs on Linux, where Image.PNG and image.png are different files).
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Bundles and links
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install build tools
+        run: npm ci --no-audit --no-fund
+
+      - name: Rebuild the 3D and Drive bundles
+        run: npm run build
+
+      - name: Bundles match their sources
+        run: |
+          if ! git diff --exit-code --stat -- 3d/assets/js/scene.min.js drive/assets/js/drive.min.js; then
+            echo "::error::A bundle is out of date with its source. Run 'npm run build' and commit the rebuilt .min.js files."
+            exit 1
+          fi
+
+      - name: Every local link resolves (case-sensitive, like GitHub Pages)
+        run: npm run check
