@@ -87,7 +87,7 @@ jobs:
         run: |
           apk=sanju-antony-portfolio.apk
           unzip -l "$apk" > apk-files.txt
-          for page in index.html drive/index.html drive/assets/js/drive.min.js 3d/index.html night-mode/index.html; do
+          for page in index.html drive/index.html drive/assets/js/drive.min.js 3d/index.html world/index.html world/assets/js/world.min.js night-mode/index.html; do
             grep -q "assets/flutter_assets/assets/web/$page" apk-files.txt || { echo "::error::$page is missing from the APK"; exit 1; }
           done
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="keywords" content="Sanju Antony, portfolio, three.js, driving game, auto-rickshaw, software test engineer, QA, full stack developer">
+  <meta name="description" content="Drive an auto-rickshaw around an island to explore Sanju Antony's portfolio: projects on roadside hoardings, skills as crates, and twenty bugs to squash.">
+  <meta name="theme-color" content="#ffc21a">
+  <title>World Mode | Sanju Antony</title>
+  <link rel="icon" href="../assets/images/favicon-64.png" type="image/png">
+  <link rel="preload" href="./assets/fonts/baloo-chettan-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../assets/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+
+<body>
+  <canvas id="world" tabindex="-1" role="img" aria-label="A 3D island with an auto-rickshaw. Everything on it is also in the Places menu."></canvas>
+
+  <header class="top">
+    <a class="brand" href="../index.html" aria-label="Sanju Antony, back to the main site">
+      <img src="../assets/images/logo.webp" width="32" height="32" alt="">
+      <span>Sanju Antony</span>
+    </a>
+    <div class="mode-switch" role="group" aria-label="Choose a look">
+      <a href="../index.html" title="Light mode" aria-label="Light mode"><i class="fas fa-sun"></i></a>
+      <a href="../night-mode/index.html" title="Dark mode" aria-label="Dark mode"><i class="fas fa-moon"></i></a>
+      <a href="../3d/index.html" title="3D mode" aria-label="3D mode"><i class="fas fa-cube"></i></a>
+      <a href="../drive/index.html" title="Drive mode" aria-label="Drive mode"><i class="fas fa-car-side"></i></a>
+      <a href="./index.html" class="is-current" aria-current="page" title="World mode" aria-label="World mode"><i class="fas fa-globe-asia"></i></a>
+    </div>
+  </header>
+
+  <div class="intro">
+    <div class="intro-card">
+      <h1>Hop in, I'll show you around</h1>
+      <p>I'm Sanju Antony, a software test engineer and full-stack developer. My work is spread over this island. Drive up to anything and open it.</p>
+      <ul class="keys keys-desk">
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows <span>drive</span></li>
+        <li><kbd>Enter</kbd> <span>open what you stopped at</span></li>
+        <li><kbd>Shift</kbd> <span>boost</span></li>
+        <li><kbd>Space</kbd> <span>brake</span></li>
+      </ul>
+      <p class="keys-touch">Steer with the stick on the left. Tap the yellow button to open what you stopped at.</p>
+      <button class="start-btn" type="button"><span class="when-ready">Start the engine</span><span class="when-loading">Building the island&hellip;</span></button>
+    </div>
+  </div>
+
+  <div class="hud" inert>
+    <div class="toolbar">
+      <button class="tool btn-places" type="button" aria-expanded="false" aria-controls="places"><i class="fas fa-map-signs"></i> Places</button>
+      <ul class="places" id="places" hidden>
+        <li><button type="button" data-place="start"><i class="fas fa-flag-checkered"></i> Start</button></li>
+        <li><button type="button" data-place="about"><i class="fas fa-user"></i> About</button></li>
+        <li><button type="button" data-place="experience"><i class="fas fa-briefcase"></i> Experience</button></li>
+        <li><button type="button" data-place="education"><i class="fas fa-graduation-cap"></i> Education</button></li>
+        <li><button type="button" data-place="projects"><i class="fas fa-laptop-code"></i> Projects</button></li>
+        <li><button type="button" data-place="skills"><i class="fas fa-cubes"></i> Skills</button></li>
+        <li><button type="button" data-place="certificates"><i class="fas fa-award"></i> Certificates</button></li>
+        <li><button type="button" data-place="playground"><i class="fas fa-bowling-ball"></i> Playground</button></li>
+        <li><button type="button" data-place="contact"><i class="fas fa-paper-plane"></i> Contact</button></li>
+      </ul>
+      <button class="tool btn-night" type="button" aria-pressed="false" title="Night (N)" aria-label="Night"><i class="fas fa-moon"></i></button>
+      <button class="tool btn-cam" type="button" aria-pressed="false" title="Follow camera (C)" aria-label="Follow camera"><i class="fas fa-video"></i></button>
+      <button class="tool btn-horn" type="button" title="Horn (H)" aria-label="Horn"><i class="fas fa-bullhorn"></i></button>
+      <button class="tool btn-sound" type="button" aria-pressed="true" title="Sound (M)" aria-label="Sound"><i class="fas fa-volume-up"></i></button>
+      <button class="tool btn-reset" type="button" title="Put the rickshaw back on its wheels (R)" aria-label="Put the rickshaw back on its wheels"><i class="fas fa-undo"></i></button>
+      <button class="tool btn-tidy" type="button" title="Put everything back in place" aria-label="Put everything back in place"><i class="fas fa-broom"></i></button>
+    </div>
+    <p class="bugs" title="Drive over the red bugs to fix them"><i class="fas fa-bug"></i> <b>0</b><span></span><em> fixed</em></p>
+    <canvas class="map" width="360" height="360" aria-hidden="true"></canvas>
+    <p class="speed" aria-hidden="true"><b>0</b> km/h</p>
+    <button class="prompt" type="button" tabindex="-1"><b></b><kbd>Enter</kbd><em>Tap</em></button>
+    <div class="touch" aria-hidden="true">
+      <div class="stick"><i></i></div>
+      <div class="holds">
+        <button type="button" tabindex="-1" data-hold="boost"><i class="fas fa-angle-double-up"></i></button>
+        <button type="button" tabindex="-1" data-hold="brake">Brake</button>
+      </div>
+    </div>
+  </div>
+  <p class="toast" role="status"></p>
+
+  <dialog class="panel" aria-label="Details">
+    <button class="panel-close" type="button" aria-label="Close"><i class="fas fa-times"></i></button>
+    <div class="panel-body"></div>
+  </dialog>
+
+  <!-- The profile. The island shows these parts in a panel; browsers without WebGL or JavaScript get them as a normal page. -->
+  <main id="profile">
+    <header class="plain-head">
+      <h1>Sanju Antony</h1>
+      <p>Software Test Engineer and Full-Stack Developer</p>
+    </header>
+    <section class="part" id="about" data-portrait="../assets/images/profile.webp" aria-labelledby="about-title">
+      <div class="card">
+        <h2 id="about-title">A tester who <span class="grad-text">builds</span>, a builder who <span class="grad-text">tests</span>.</h2>
+        <figure class="portrait">
+          <img src="../assets/images/info.jpg" alt="Sanju Antony reading a book" loading="lazy" decoding="async">
+          <figcaption><i class="fas fa-map-marker-alt"></i> Technopark, Trivandrum</figcaption>
+        </figure>
+        <p class="role">Full Stack Web Developer / QA Engineer</p>
+        <p>Currently working as a Software Test Engineer at Kenland IT Solution, Technopark Phase 1, Trivandrum.</p>
+        <p>MCA postgraduate with experience as a Full Stack Developer as well as QA Engineer, including Software Testing at Camerin Innovative and MERN Stack Developer at Edunet Foundation in collaboration with EY. Skilled in frontend and backend development, building secure, scalable, and user-friendly applications using React, Node.js, and Express. Also experienced in manual testing, automation testing with Selenium, and API testing. Passionate about learning modern technologies.</p>
+        <div class="facts">
+          <div class="fact"><b class="grad-text">19</b><span>Projects</span></div>
+          <div class="fact"><b class="grad-text">11</b><span>Certificates</span></div>
+          <div class="fact"><b class="grad-text">17</b><span>Skills &amp; tools</span></div>
+        </div>
+        <ul class="info-list">
+          <li><i class="fas fa-phone"></i><span><small>Phone</small><a href="tel:+918921399907">+91&nbsp;8921399907</a></span></li>
+          <li><i class="fas fa-envelope"></i><span><small>Email</small><a href="mailto:sanjuantony01@gmail.com">sanjuantony01@gmail.com</a></span></li>
+          <li><i class="fas fa-map-marked-alt"></i><span><small>Location</small>Kottayam, Kerala</span></li>
+        </ul>
+        <div class="actions">
+          <a class="btn btn-primary" href="../assets/images/certificates/Full%20Stack%20Resume.pdf" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-alt"></i> Resume (Dev)</a>
+          <a class="btn btn-ghost" href="../assets/images/Sanju_Antony_QA_Resume.pdf" target="_blank" rel="noopener noreferrer"><i class="fas fa-file-alt"></i> Resume (QA)</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="part" id="experience" aria-labelledby="experience-title">
+      <div class="card">
+        <h2 id="experience-title">Where I've <span class="grad-text">worked</span></h2>
+        <ol class="timeline">
+          <li>
+            <span class="when now">Current role</span>
+            <h3>Software Test Engineer</h3>
+            <p class="org"><i class="fas fa-building"></i> Kenland IT Solution &middot; Technopark Phase 1, Trivandrum</p>
+            <p>Testing web applications: manual, automation and API testing.</p>
+          </li>
+          <li>
+            <span class="when">Experience</span>
+            <h3>Software Testing</h3>
+            <p class="org"><i class="fas fa-building"></i> Camerin Innovative</p>
+            <p>Software testing and quality assurance.</p>
+          </li>
+          <li>
+            <span class="when">Developer</span>
+            <h3>MERN Stack Developer</h3>
+            <p class="org"><i class="fas fa-building"></i> Edunet Foundation, in collaboration with EY</p>
+            <p>Full-stack development with MongoDB, Express, React and Node.js.</p>
+          </li>
+          <li>
+            <span class="when">Role</span>
+            <h3>MERN Stack Developer &amp; VoIP Network Engineer</h3>
+            <p class="org"><i class="fas fa-certificate"></i> Comstream</p>
+            <p>MERN stack development and VoIP network engineering, certificate under Certificates.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="part" id="skills" aria-labelledby="skills-title">
+      <div class="card">
+        <h2 id="skills-title">Skills &amp; <span class="grad-text">abilities</span></h2>
+        <div class="skill-group">
+          <h3>Development &amp; Languages</h3>
+          <ul class="chips">
+            <li class="chip"><img src="../assets/images/skills/html.png" alt="" width="24" height="24" loading="lazy">HTML</li>
+            <li class="chip"><img src="../assets/images/skills/css.png" alt="" width="24" height="24" loading="lazy">CSS</li>
+            <li class="chip"><img src="../assets/images/skills/javascript.png" alt="" width="24" height="24" loading="lazy">JavaScript</li>
+            <li class="chip"><img src="../assets/images/skills/react.png" alt="" width="24" height="24" loading="lazy">React</li>
+            <li class="chip"><img src="../assets/images/skills/Nodejs.png" alt="" width="24" height="24" loading="lazy">Node.js</li>
+            <li class="chip"><img src="../assets/images/skills/expressjs.png" alt="" width="24" height="24" loading="lazy">Express.js</li>
+            <li class="chip"><img src="../assets/images/skills/python.png" alt="" width="24" height="24" loading="lazy">Python</li>
+            <li class="chip"><img src="../assets/images/skills/java.png" alt="" width="24" height="24" loading="lazy">Java</li>
+            <li class="chip"><img src="../assets/images/skills/git.png" alt="" width="24" height="24" loading="lazy">Git/GitHub</li>
+            <li class="chip"><img src="../assets/images/skills/flutter.svg" alt="" width="24" height="24" loading="lazy">Flutter</li>
+            <li class="chip"><img src="../assets/images/skills/threejs.svg" alt="" width="24" height="24" loading="lazy">Three.js</li>
+          </ul>
+        </div>
+        <div class="skill-group">
+          <h3>Quality Assurance &amp; Test Automation</h3>
+          <ul class="chips">
+            <li class="chip"><img src="../assets/images/skills/Selenium.png" alt="" width="24" height="24" loading="lazy">Selenium</li>
+            <li class="chip"><img src="../assets/images/skills/playwright.png" alt="" width="24" height="24" loading="lazy">Playwright</li>
+            <li class="chip"><img src="../assets/images/skills/jmeter.png" alt="" width="24" height="24" loading="lazy">JMeter</li>
+            <li class="chip"><img src="../assets/images/skills/postman%20main.png" alt="" width="24" height="24" loading="lazy">Postman</li>
+            <li class="chip"><img src="../assets/images/skills/manual-testing.webp" alt="" width="24" height="24" loading="lazy">Manual Testing</li>
+          </ul>
+        </div>
+        <div class="skill-group">
+          <h3>Databases &amp; Infrastructure</h3>
+          <ul class="chips">
+            <li class="chip"><img src="../assets/images/skills/mongodb.png" alt="" width="24" height="24" loading="lazy">MongoDB</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="part" id="education" aria-labelledby="education-title">
+      <div class="card">
+        <h2 id="education-title">My <span class="grad-text">education</span></h2>
+        <article class="edu">
+          <img src="../assets/images/education/cec-campus.jpg" width="300" height="168" alt="College of Engineering Chengannur campus" loading="lazy" decoding="async">
+          <div>
+            <span class="when">2023 &ndash; 2025</span>
+            <h3>Master of Computer Applications (MCA)</h3>
+            <p>College of Engineering Chengannur (CEC), APJ Abdul Kalam Technological University</p>
+          </div>
+        </article>
+        <article class="edu">
+          <img src="../assets/images/education/kcmt-college-800.webp" width="800" height="265" alt="Kristu Jyoti College of Management and Technology (KCMT) campus building" loading="lazy" decoding="async">
+          <div>
+            <span class="when">2020 &ndash; 2023</span>
+            <h3>UG</h3>
+            <p>Kristu Jyoti College of Management and Technology (KCMT), Mahatma Gandhi University</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="part" id="work" aria-labelledby="work-title">
+      <div class="card card-wide">
+        <h2 id="work-title">Projects <span class="grad-text">made</span></h2>
+        <p class="sub">Development work and quality-assurance case studies.</p>
+        <div class="projects">
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/glow-fashion-800.webp" width="800" height="402" alt="Glow Fashion Store project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Glow Fashion Store</h3>
+              <p class="tools">Frontend Web Development</p>
+              <p>Developed a comprehensive fashion store website.</p>
+              <a class="link-btn" href="https://glowthedesignerhub.vercel.app" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> View project</a>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/dental-care-800.webp" width="800" height="395" alt="Dental Care Hospital project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Dental Care Hospital</h3>
+              <p class="tools">Frontend, Database</p>
+              <p>Hospital frontend and database website for dental care.</p>
+              <a class="link-btn" href="https://manjalydentalclinic.vercel.app/" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> View project</a>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/hospital-management.jpg" alt="Hospital Management Website and App project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Hospital Management Website and App</h3>
+              <p class="tools">Website &amp; App Development, Database</p>
+              <p>Hospital management website and mobile app for appointments and patient care.</p>
+            </div>
+          </article>
+          <article class="project" data-category="qa">
+            <img class="logo-img" src="../assets/images/skills/playwright.png" alt="Playwright Automated Testing project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat qa">Quality Assurance</span>
+              <h3>Playwright Automated Testing</h3>
+              <p class="tools">Playwright, Automation Testing</p>
+              <p>Developed automated tests for a To-Do web application using Playwright.</p>
+              <a class="link-btn" href="https://www.linkedin.com/posts/sanju-antony_playwright-automationtesting-softwaretesting-activity-7459819609894891520-R9F5?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo" target="_blank" rel="noopener noreferrer"><i class="fas fa-play-circle"></i> View demo</a>
+            </div>
+          </article>
+          <article class="project" data-category="qa">
+            <img class="logo-img" src="../assets/images/skills/Selenium.png" alt="Selenium Functional Testing project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat qa">Quality Assurance</span>
+              <h3>Selenium Functional Testing</h3>
+              <p class="tools">Selenium, Automation Testing</p>
+              <p>Automated functional testing for an e-commerce website using Selenium.</p>
+              <a class="link-btn" href="https://www.linkedin.com/posts/sanju-antony_softwaretesting-selenium-automationtesting-activity-7457632756458475520-09ZH?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo" target="_blank" rel="noopener noreferrer"><i class="fas fa-play-circle"></i> View demo</a>
+            </div>
+          </article>
+          <article class="project" data-category="qa">
+            <img src="../assets/images/projects/banking-qa-800.webp" width="800" height="800" alt="ParaBank Banking QA project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat qa">Quality Assurance</span>
+              <h3>ParaBank Banking QA</h3>
+              <p class="tools">Manual Testing, Test Cases, Bug Report</p>
+              <p>Executed 100+ test cases ensuring reliable and high-quality performance. Performed functional testing on core banking modules for smooth UX.</p>
+              <a class="link-btn" href="https://www.linkedin.com/posts/sanju-antony_manual-testing-practice-defect-report-recently-activity-7456879734191411200-1njS?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo" target="_blank" rel="noopener noreferrer"><i class="fas fa-play-circle"></i> View demo</a>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/ev-charging-800.webp" width="800" height="529" alt="EV Charging Locator project: an electric truck parked at a fast-charging station" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>EV Charging Locator</h3>
+              <p class="tools">MERN app with map-based search.</p>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/dash1.webp" width="748" height="870" alt="Personal Finance Manager project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Personal Finance Manager</h3>
+              <p class="tools">A website using the MERN stack.</p>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="https://img.freepik.com/premium-vector/login-page-design-sign-page-design-sign-up-page-design_891938-23.jpg" alt="MERN Authentication System project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>MERN Authentication System</h3>
+              <p class="tools">Login &amp; registration with JWT and bcrypt.</p>
+            </div>
+          </article>
+          <article class="project" data-category="qa">
+            <img src="../assets/images/projects/ecommerce-qa-800.webp" width="800" height="800" alt="Demoblaze E-commerce QA project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat qa">Quality Assurance</span>
+              <h3>Demoblaze E-commerce QA</h3>
+              <p class="tools">Manual Testing, Test Cases, Bug Report</p>
+              <p>Prepared &amp; executed 100+ test cases ensuring 99% bug-free deployment. Documented bug reports with reproducible steps to accelerate resolution.</p>
+              <a class="link-btn" href="https://www.linkedin.com/posts/sanju-antony_softwaretesting-manualtesting-testcases-activity-7437701441961717760-YJUf?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo" target="_blank" rel="noopener noreferrer"><i class="fas fa-play-circle"></i> View demo</a>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/sip-trunking-800.webp" width="800" height="800" alt="SIP Trunking Docs (QA/Dev) project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>SIP Trunking Docs (QA/Dev)</h3>
+              <p class="tools">Selenium IDE, HTML, CSS, React.js</p>
+              <p>Engineered a documentation website for VoIP SIP trunking complexities. Performed manual &amp; automation testing ensuring error-free performance.</p>
+              <a class="link-btn" href="https://sanjuantony2255.github.io/Sip-trunking/" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> View project</a>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/church-portal-800.webp" width="800" height="800" alt="Church Portal (QA/Dev) project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Church Portal (QA/Dev)</h3>
+              <p class="tools">Selenium IDE, Bug Reporting, MERN</p>
+              <p>Designed an intuitive UI focusing on modern UX and responsiveness. Conducted manual &amp; automation testing using Selenium IDE.</p>
+              <a class="link-btn" href="https://sanjuantony2255.github.io/Church-Website/" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> View project</a>
+            </div>
+          </article>
+          <article class="project" data-category="qa">
+            <img class="logo-img" src="../assets/images/skills/jmeter.png" alt="JMeter Performance Testing project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat qa">Quality Assurance</span>
+              <h3>JMeter Performance Testing</h3>
+              <p class="tools">JMeter, Load Testing</p>
+              <p>Executed performance and load testing on an e-commerce website.</p>
+              <a class="link-btn" href="https://www.linkedin.com/posts/sanju-antony_performancetesting-jmeter-loadtesting-activity-7459189089888579585-41Vz?utm_source=share&amp;utm_medium=member_desktop&amp;rcm=ACoAADfkPR4B3qOamWkmitvjhVSAcUCx945-Wdo" target="_blank" rel="noopener noreferrer"><i class="fas fa-play-circle"></i> View demo</a>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/recruitmail-automator-800.webp" width="800" height="800" alt="RecruitMail Automator project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>RecruitMail Automator</h3>
+              <p class="tools">An automated email recruitment tool.</p>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/email-extractor-800.webp" width="800" height="800" alt="Email Extractor Pro project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Email Extractor Pro</h3>
+              <p class="tools">A powerful email extraction and parsing application.</p>
+              <a class="link-btn" href="https://sanjuantony2255.github.io/Email-Extractor-Pro/" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> View project</a>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/car-care-800.webp" width="800" height="800" alt="Car Care project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Car Care</h3>
+              <p class="tools">Automobile maintenance and service application.</p>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/tiago-showroom-800.webp" width="800" height="800" alt="Tata Tiago Digital Showroom project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Tata Tiago Digital Showroom</h3>
+              <p class="tools">HTML, CSS, JavaScript, Responsive Design</p>
+              <p>Developed an interactive web-based digital showroom for exploring details, specifications, and aesthetics of Tata Tiago.</p>
+              <a class="link-btn" href="https://sanjuantony2255.github.io/tiago_digital_showroom_/" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> View project</a>
+            </div>
+          </article>
+          <article class="project" data-category="qa">
+            <img src="../assets/images/projects/testing-doctor-800.webp" width="800" height="800" alt="Testing Doctor project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat qa">Quality Assurance</span>
+              <h3>Testing Doctor</h3>
+              <p class="tools">HTML, CSS, Markdown, Software Testing</p>
+              <p>Created a documentation-driven platform focusing on software testing methodologies, manual testing checklist templates, and automated frameworks.</p>
+              <a class="link-btn" href="https://sanjuantony2255.github.io/TestingDoctor/" target="_blank" rel="noopener noreferrer"><i class="fas fa-external-link-alt"></i> View project</a>
+            </div>
+          </article>
+          <article class="project" data-category="dev">
+            <img src="../assets/images/projects/autonomous-driving-800.webp" width="800" height="800" alt="Autonomous Driving Assistance Systems project preview" loading="lazy" decoding="async">
+            <div class="project-body">
+              <span class="cat dev">Development</span>
+              <h3>Autonomous Driving Assistance Systems Using Image Processing</h3>
+              <p class="tools">ML-based CNN system for road detection.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="part" id="certifications" aria-labelledby="cert-title">
+      <div class="card card-wide">
+        <h2 id="cert-title">Certifications &amp; <span class="grad-text">IDs</span></h2>
+        
+        <div class="certs">
+          <a class="cert" href="../assets/images/certificates/testing.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/testing.webp" data-title="Infosys Springboard Certificate For Software Testing"><img src="../assets/images/certificates/testing-800.webp" alt="" loading="lazy" decoding="async"><span>Infosys Springboard &middot; Software Testing</span></a>
+          <a class="cert" href="../assets/images/certificates/netgen.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/netgen.webp" data-title="MERN Stack Certificate"><img src="../assets/images/certificates/netgen-800.webp" alt="" loading="lazy" decoding="async"><span>MERN Stack Certificate</span></a>
+          <a class="cert" href="../assets/images/certificates/nodejs.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/nodejs.webp" data-title="Infosys Springboard Certificate For Web Development with Node.js, MongoDB and Express"><img src="../assets/images/certificates/nodejs-800.webp" alt="" loading="lazy" decoding="async"><span>Infosys Springboard &middot; Node.js, MongoDB &amp; Express</span></a>
+          <a class="cert" href="../assets/images/certificates/cloud-computing-page-0001.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/cloud-computing-page-0001.webp" data-title="NPTEL Certificate For Cloud Computing"><img src="../assets/images/certificates/cloud-computing-page-0001-800.webp" alt="" loading="lazy" decoding="async"><span>NPTEL &middot; Cloud Computing</span></a>
+          <a class="cert" href="../assets/images/certificates/hp-cyber-page-0001.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/hp-cyber-page-0001.webp" data-title="HP Certificate For Cyber Security"><img src="../assets/images/certificates/hp-cyber-page-0001-800.webp" alt="" loading="lazy" decoding="async"><span>HP &middot; Cyber Security</span></a>
+          <a class="cert" href="../assets/images/certificates/deloitte-page-0001.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/deloitte-page-0001.webp" data-title="Deloitte Certificate For Data Analytics"><img src="../assets/images/certificates/deloitte-page-0001-800.webp" alt="" loading="lazy" decoding="async"><span>Deloitte &middot; Data Analytics</span></a>
+          <a class="cert" href="../assets/images/certificates/ibm-se-page-0001.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/ibm-se-page-0001.webp" data-title="IBM Certificate For Introduction to Software Engineering"><img src="../assets/images/certificates/ibm-se-page-0001-800.webp" alt="" loading="lazy" decoding="async"><span>IBM &middot; Introduction to Software Engineering</span></a>
+          <a class="cert" href="../assets/images/certificates/google-ui.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/google-ui.webp" data-title="Google Certificate For Foundations of User Experience (UX) Design"><img src="../assets/images/certificates/google-ui-800.webp" alt="" loading="lazy" decoding="async"><span>Google &middot; Foundations of UX Design</span></a>
+          <a class="cert" href="../assets/images/certificates/mircosoft.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/mircosoft.webp" data-title="Microsoft Business Analysis"><img src="../assets/images/certificates/mircosoft-800.webp" alt="" loading="lazy" decoding="async"><span>Microsoft &middot; Business Analysis</span></a>
+          <a class="cert" href="../assets/images/certificates/supply-chain-fundamentals.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/supply-chain-fundamentals.webp" data-title="Supply Chain Fundamentals : Logistic &amp; Transportation (Udemy)"><img src="../assets/images/certificates/supply-chain-fundamentals-800.webp" alt="" loading="lazy" decoding="async"><span>Udemy &middot; Supply Chain Fundamentals</span></a>
+          <a class="cert" href="../assets/images/certificates/comstream-training-certificate-img.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/comstream-training-certificate-img.webp" data-title="Comstream Training Certificate"><img src="../assets/images/certificates/comstream-training-certificate-img-800.webp" alt="" loading="lazy" decoding="async"><span>Comstream Training Certificate</span></a>
+          <a class="cert" href="../assets/images/certificates/cec-id.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/cec-id.webp" data-title="CEC ID"><img src="../assets/images/certificates/cec-id.webp" alt="" loading="lazy" decoding="async"><span>CEC ID</span></a>
+          <a class="cert" href="../assets/images/certificates/camerin-id-img.webp" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/camerin-id-img.webp" data-title="Camerin ID"><img src="../assets/images/certificates/camerin-id-img-800.webp" alt="" loading="lazy" decoding="async"><span>Camerin ID</span></a>
+          <a class="cert" href="../assets/images/certificates/Kenland%20Software%20Test%20Engineer%20ID.jpeg" target="_blank" rel="noopener noreferrer" data-full="../assets/images/certificates/Kenland%20Software%20Test%20Engineer%20ID.jpeg" data-title="Kenland Software Test Engineer ID"><img src="../assets/images/certificates/Kenland%20Software%20Test%20Engineer%20ID.jpeg" alt="" loading="lazy" decoding="async"><span>Kenland Software Test Engineer ID</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="part" id="contact" aria-labelledby="contact-title">
+      <div class="card">
+        <h2 id="contact-title">Let's <span class="grad-text">connect</span></h2>
+        <p>Thanks for visiting! Connect with me on social platforms, or reach me directly by phone or email.</p>
+        <ul class="info-list">
+          <li><i class="fas fa-phone"></i><span><small>Phone</small><a href="tel:+918921399907">+91&nbsp;8921399907</a></span></li>
+          <li><i class="fas fa-envelope"></i><span><small>Email</small><a href="mailto:sanjuantony01@gmail.com">sanjuantony01@gmail.com</a></span></li>
+          <li><i class="fas fa-map-marked-alt"></i><span><small>Location</small>Kottayam, Kerala</span></li>
+        </ul>
+        <div class="socials">
+          <a class="icon-btn" href="https://www.linkedin.com/in/sanju-antony" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn"><i class="fab fa-linkedin"></i></a>
+          <a class="icon-btn" href="https://github.com/sanjuantony2255" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><i class="fab fa-github"></i></a>
+          <a class="icon-btn" href="https://www.instagram.com/sanju_antony_/?hl=en" target="_blank" rel="noopener noreferrer" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+          <a class="icon-btn" href="https://www.facebook.com/sanjuantony00" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
+          <a class="bmc-btn" href="../support.html" title="Buy Me a Coffee" aria-label="Buy Me a Coffee"><i class="fas fa-mug-hot"></i></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./assets/js/world.min.js" defer></script>
+</body>
+
+</html>

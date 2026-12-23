@@ -11,8 +11,8 @@
     flutter build apk --release
 
   What it does:
-  1. Copies the website (index.html, support.html, assets, 3d, drive, night-mode; without the
-     3d/src and drive/src authoring sources) into flutter_app/assets/web. Images and PDFs that no
+  1. Copies the website (index.html, support.html, assets, 3d, drive, world, night-mode; without the
+     3d/src, drive/src and world/src authoring sources) into flutter_app/assets/web. Images and PDFs that no
      page, stylesheet or script names are left out: they are originals and backups (such as the
      PNG/JPG copies of the .webp images) that the site never loads. The scripts name their images
      literally (only favicon-64.png and profile.webp), so a name search finds every file in use.
@@ -29,7 +29,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const APP = path.join(ROOT, 'flutter_app');
 const WEB = path.join(APP, 'assets', 'web');
-const SITE = ['index.html', 'support.html', 'assets', '3d', 'drive', 'night-mode'];
+const SITE = ['index.html', 'support.html', 'assets', '3d', 'drive', 'world', 'night-mode'];
 const SOURCE_DIRS = new Set(['src']);
 const TEXT = /\.(html?|css|js|mjs|json|webmanifest|svg)$/i;
 const MEDIA = /\.(png|jpe?g|gif|webp|avif|pdf)$/i;
