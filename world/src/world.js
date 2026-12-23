@@ -27,6 +27,7 @@ const { clamp, lerp } = THREE.MathUtils;
 const damp = (a, b, rate, dt) => a + (b - a) * (1 - Math.exp(-rate * dt));
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = window.matchMedia('(pointer: coarse)').matches;
+const touchCapable = coarse || window.matchMedia('(any-pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
 const LOW = coarse || (navigator.hardwareConcurrency || 8) <= 4;
 
 /* Repeatable random numbers, so the island is the same on every visit */
@@ -1281,6 +1282,14 @@ async function start() {
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0011), 0.6, 1.9); }, { passive: false });
 
+  // On-screen controls: shown on touch devices, and on any narrow window so the rickshaw can always be driven without a keyboard
+  const narrowMq = window.matchMedia('(max-width: 820px)');
+  let sawTouch = touchCapable;
+  const syncTouchUi = () => root.classList.toggle('touch-ui', sawTouch || narrowMq.matches);
+  narrowMq.addEventListener?.('change', syncTouchUi);
+  window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !sawTouch) { sawTouch = true; syncTouchUi(); } }, { passive: true, capture: true });
+  syncTouchUi();
+
   // Touch joystick
   const stick = $('.stick'), knob = $('.stick i');
   stick.addEventListener('pointerdown', (e) => { stick.setPointerCapture(e.pointerId); input.stick = true; moveStick(e); });
@@ -1746,6 +1755,8 @@ async function start() {
     camera.updateProjectionMatrix();
   }
   window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+  window.visualViewport?.addEventListener('resize', resize);
   resize();
   light();
   snapCamera();
