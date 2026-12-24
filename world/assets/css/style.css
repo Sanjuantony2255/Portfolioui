@@ -112,12 +112,9 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .keys-desk, .prompt kbd { display: none; }
   .keys-touch, .prompt em { display: block; }
   .hud { --b: clamp(52px, 17vw, 68px); --low: max(22px, env(safe-area-inset-bottom)); }
-  .arrows { --b: inherit; display: block; inset: 0; pointer-events: none; }
-  .steer, .gas, .holds { position: absolute; bottom: var(--low); display: grid; gap: 8px; }
-  .steer { left: var(--edge); grid-auto-flow: column; }
-  .gas { right: var(--edge); }
-  .holds { right: calc(var(--edge) + var(--b) + 8px); }
-  .arrows button { grid-area: auto; border-radius: 14px; font-size: 22px; }
+  .arrows { --b: inherit; left: auto; right: var(--edge); bottom: var(--low); pointer-events: none; }
+  .holds { position: fixed; left: var(--edge); bottom: var(--low); display: grid; gap: 8px; }
+  .arrows button { border-radius: 14px; font-size: 22px; pointer-events: auto; }
   .holds button { font-size: 15px; background: rgb(255 243 214 / .82); }
   .arrows button:hover, .gear button:not([aria-pressed="true"]):not(:active):hover { background: rgb(255 243 214 / .78); }
   .arrows button.is-active { background: var(--yellow); }
