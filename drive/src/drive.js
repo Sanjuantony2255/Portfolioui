@@ -13,6 +13,7 @@
  *   - Everything (road, car, trees, billboards, sky) is built in code: no model files.
  *   - The wing mirrors are real mirrors: each frame the scene is drawn from the viewer's eye
  *     reflected in the mirror glass, through a frustum fitted to the glass (see renderWingMirror).
+ *     They belong to the outside view: inside the car only the interior rear mirror is shown.
  *   - Without WebGL the page is still a normal scrolling profile (html.no-webgl).
  */
 import {
@@ -582,20 +583,20 @@ function contactShadowTexture() {
   return texFrom(c);
 }
 
-/* Outline of an on-screen wing-mirror inset in a 0..1 square (UVs = coordinates): tall outer
-   edge, top edge sloping down towards the inner side, rounded corners. */
-function wingInsetGeometry(mirrorX) {
-  const P = (x, y) => [mirrorX ? 1 - x : x, y];
+/* Outline of the on-screen rear mirror in a 0..1 square (UVs = coordinates), drawn about 3:1 */
+function rearInsetGeometry() {
+  const rx = 0.07;
+  const ry = 0.21;
   const s = new Shape();
-  s.moveTo(...P(0, 0.2));
-  s.lineTo(...P(0, 0.8));
-  s.quadraticCurveTo(...P(0, 1), ...P(0.2, 1));
-  s.lineTo(...P(0.8, 0.9));
-  s.quadraticCurveTo(...P(1, 0.87), ...P(1, 0.66));
-  s.lineTo(...P(1, 0.26));
-  s.quadraticCurveTo(...P(1, 0.04), ...P(0.8, 0.04));
-  s.lineTo(...P(0.18, 0));
-  s.quadraticCurveTo(...P(0, 0), ...P(0, 0.2));
+  s.moveTo(rx, 0);
+  s.lineTo(1 - rx, 0);
+  s.quadraticCurveTo(1, 0, 1, ry);
+  s.lineTo(1, 1 - ry);
+  s.quadraticCurveTo(1, 1, 1 - rx, 1);
+  s.lineTo(rx, 1);
+  s.quadraticCurveTo(0, 1, 0, 1 - ry);
+  s.lineTo(0, ry);
+  s.quadraticCurveTo(0, 0, rx, 0);
   return new ShapeGeometry(s, 8);
 }
 
@@ -1475,7 +1476,6 @@ function buildCar(envMap) {
   );
   visorNamePlate.position.set(-0.02, 1.805, 0.742);
   visorNamePlate.rotation.y = Math.PI;
-  cockpit.add(visorNamePlate);
   // Recessed center & side air vents with realistic horizontal louvers
   [-0.72, 0.26, 0.72].forEach((vx) => {
     addBox(0.14, 0.06, 0.025, glossBlack, vx, 1.37, 0.645, cockpit);
@@ -1520,8 +1520,10 @@ function buildCar(envMap) {
   });
   // Interior rearview mirror at top center: a ClearSight-style camera mirror, as on the real
   // Defender, because the tailgate spare wheel blocks the view through the rear glass
-  addBox(0.32, 0.095, 0.038, glossBlack, 0, 1.87, 0.76, cockpit);
-  addBox(0.024, 0.06, 0.024, glossBlack, 0, 1.915, 0.775, cockpit);
+  const mirrorUnit = new Group();
+  cockpit.add(mirrorUnit);
+  addBox(0.32, 0.095, 0.038, glossBlack, 0, 1.87, 0.76, mirrorUnit);
+  addBox(0.024, 0.06, 0.024, glossBlack, 0, 1.915, 0.775, mirrorUnit);
   const mirrorRT = new WebGLRenderTarget(384, 128);
   mirrorRT.texture.colorSpace = SRGBColorSpace;
   mirrorRT.texture.repeat.x = -1; // mirror flip horizontally
@@ -1532,7 +1534,7 @@ function buildCar(envMap) {
   );
   mirrorScreen.position.set(0, 1.87, 0.739);
   mirrorScreen.rotation.y = Math.PI;
-  cockpit.add(mirrorScreen);
+  mirrorUnit.add(mirrorScreen, visorNamePlate);
 
   // Hood binnacle framing the live digital speedometer cluster (right-hand drive: x = -0.38)
   addBox(0.46, 0.028, 0.14, dashLeather, -0.38, 1.565, 0.66, cockpit);
@@ -1895,7 +1897,7 @@ function buildCar(envMap) {
     wg.add(bsmDot);
     body.add(wg);
     // The passenger-side glass (+X, left in India) is convex: a wider view, objects look smaller
-    wingMirrors.push({ glass: glassMesh, rt, side, hw: GLASS_W / 2, hh: GLASS_H / 2, convex: side > 0 ? 1.22 : 1 });
+    wingMirrors.push({ parts: [arm, wg], glass: glassMesh, rt, side, hw: GLASS_W / 2, hh: GLASS_H / 2, convex: side > 0 ? 1.22 : 1 });
 
     addBox(0.03, 0.035, 0.15, glossBlack, side * 1.05, 1.23, 0.08);
     addBox(0.03, 0.035, 0.15, glossBlack, side * 1.05, 1.23, -0.92);
@@ -2117,6 +2119,8 @@ function buildCar(envMap) {
     cockpit,
     steeringWheel,
     mirrorRT,
+    mirrorUnit,
+    mirrorScreen,
     wingMirrors,
     setCabinGlass,
     drawCluster,
@@ -3067,50 +3071,43 @@ function initScene() {
     m.glass.visible = true;
   }
 
-  /* ---- Virtual wing mirrors ----
-     In the cockpit on narrow screens (portrait phones) a wing mirror can fall outside the view.
-     Its live image is then shown as an inset in the top corner, like a driving game. */
+  /* ---- On-screen rear mirror ----
+     In the cockpit on narrow screens (portrait phones) the interior mirror falls outside the view.
+     Its live image is then shown at the top centre, like a driving game. */
   const hudScene = new Scene();
   const hudCam = new OrthographicCamera(0, 1, 1, 0, -1, 1);
   const hudTopEl = $('.hud-top');
-  const hudInsets = C.wingMirrors.map((m) => {
-    const geo = wingInsetGeometry(m.side < 0); // +X (left of the car) shows on the left of the screen
+  const rearInset = (() => {
+    const geo = rearInsetGeometry();
     const g = new Group();
     const hudMat = (opts) => new MeshBasicMaterial({ depthTest: false, depthWrite: false, ...opts });
     const rim = new Mesh(geo, hudMat({ color: '#454a56', toneMapped: false }));
     const frame = new Mesh(geo, hudMat({ color: '#0e1014', toneMapped: false }));
-    const glassInset = new Mesh(geo, hudMat({ map: m.rt.texture, color: '#d6dee6' }));
-    rim.renderOrder = 0;
-    frame.renderOrder = 1;
-    glassInset.renderOrder = 2;
-    g.add(rim, frame, glassInset);
+    const glass = new Mesh(geo, hudMat({ map: C.mirrorRT.texture, color: '#dfe8f2' }));
+    [rim, frame, glass].forEach((m, i) => (m.renderOrder = i));
+    g.add(rim, frame, glass);
     g.visible = false;
     hudScene.add(g);
-    return { g, rim, frame, glass: glassInset, side: m.side };
-  });
+    return { g, rim, frame, glass };
+  })();
   function layoutHud(w, h) {
     hudCam.right = w;
     hudCam.top = h;
     hudCam.updateProjectionMatrix();
     const wide = window.innerWidth > 900;
-    const iw = clamp(w * (wide ? 0.13 : 0.3), 104, 220);
-    const ih = iw * 0.6;
+    const iw = clamp(w * 0.56, 150, 300);
+    const ih = iw / 3;
     let top = (hudTopEl ? hudTopEl.getBoundingClientRect().bottom : 56) + 12;
     const tripBox = tripEl ? tripEl.getBoundingClientRect() : null;
     // Up to 900px the trip meter is a bar under the top bar, with the current stop's name below it
     if (!wide && tripBox && tripBox.height) top = Math.max(top, tripBox.bottom + 34);
-    const tripRect = wide ? tripBox : null;
-    const y = h - top - ih;
-    hudInsets.forEach((ins) => {
-      const x = ins.side > 0 ? (wide ? w * 0.47 : 10) : (tripRect ? tripRect.left - 16 : w - 10) - iw;
-      const place = (mesh, pad) => {
-        mesh.position.set(x - pad, y - pad, 0);
-        mesh.scale.set(iw + pad * 2, ih + pad * 2, 1);
-      };
-      place(ins.rim, 7);
-      place(ins.frame, 5.5);
-      place(ins.glass, 0);
-    });
+    const place = (mesh, pad) => {
+      mesh.position.set((w - iw) / 2 - pad, h - top - ih - pad, 0);
+      mesh.scale.set(iw + pad * 2, ih + pad * 2, 1);
+    };
+    place(rearInset.rim, 7);
+    place(rearInset.frame, 5.5);
+    place(rearInset.glass, 0);
   }
 
   /* ---- Camera rig ---- */
@@ -3122,7 +3119,7 @@ function initScene() {
   const START_LOOK = new Vector3(-0.4, 1.3, 0.4);
   // Cockpit: the co-passenger's eye (left seat, local +X), body-local coordinates
   const EYE = new Vector3(0.38, 1.65, -0.15);
-  let cockpitYaw = 0.16; // turn the head slightly towards the road ahead so both mirrors fit
+  let cockpitYaw = 0.16; // turn the head slightly towards the road ahead
   let framing = 1;
   let baseFov = 50;
 
@@ -3136,8 +3133,8 @@ function initScene() {
     if (insideView) {
       // Portrait phones: lift the horizon into the top part of the screen, above the cards
       camera.setViewOffset(w, h, 0, wide || landscapePhone ? 0 : 0.2 * h, w, h);
-      // About 102° across, enough for both wing mirrors on a 16:9 screen, kept between 58° and 70°
-      // tall so the view never looks fish-eyed. Narrower screens show a mirror as an inset instead.
+      // About 102° across on a 16:9 screen, kept between 58° and 70° tall so the view never looks
+      // fish-eyed. Screens too narrow for the interior mirror show it at the top instead.
       const fit = MathUtils.radToDeg(2 * Math.atan(Math.tan(MathUtils.degToRad(51)) / camera.aspect));
       baseFov = camera.aspect < 1 ? 66 : clamp(fit, 58, 70);
       cockpitYaw = camera.aspect < 1 ? 0.05 : 0.16;
@@ -3163,9 +3160,11 @@ function initScene() {
     C.cockpit.visible = on;
     C.windshield.visible = !on;
     C.setCabinGlass(on);
+    // From the seat only the interior rear mirror is shown, so the two wing mirrors go
+    C.wingMirrors.forEach((m) => m.parts.forEach((p) => (p.visible = !on)));
     if (!on) {
       camera.up.set(0, 1, 0);
-      hudInsets.forEach((ins) => (ins.g.visible = false));
+      rearInset.g.visible = false;
     }
     layout();
   }
@@ -3354,24 +3353,17 @@ function initScene() {
     const beaconPulse = Math.sin(time * 4.2) > 0.25 ? 1.45 : 0.7;
     airportBeacons.forEach((b) => b.scale.setScalar(beaconPulse));
 
-    // Wing mirrors: re-render a glass only when it can be seen (in view, or shown as an inset)
+    // Wing mirrors (outside view only): re-render a glass only when it can be seen
     frameNo++;
-    projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    frustum.setFromProjectionMatrix(projScreen);
-    let hudOn = false;
-    C.wingMirrors.forEach((m, i) => {
-      let inset = false;
-      if (insideView) {
-        gTmp.setFromMatrixPosition(m.glass.matrixWorld).project(camera);
-        inset = Math.abs(gTmp.x) > 0.97 || Math.abs(gTmp.y) > 1 || gTmp.z > 1;
-      }
-      hudInsets[i].g.visible = inset;
-      hudOn = hudOn || inset;
-      if (!inset && !frustum.intersectsObject(m.glass)) return;
-      // From the chase camera the mirrors are small: refresh them on alternate frames
-      if (!insideView && (frameNo + i) % 2) return;
-      renderWingMirror(m, camera.position);
-    });
+    if (!insideView) {
+      projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      frustum.setFromProjectionMatrix(projScreen);
+      C.wingMirrors.forEach((m, i) => {
+        // They are small from the chase camera: refresh them on alternate frames
+        if ((frameNo + i) % 2 || !frustum.intersectsObject(m.glass)) return;
+        renderWingMirror(m, camera.position);
+      });
+    }
 
     // ClearSight rear-view mirror: the roof camera looks straight back down the road
     if (insideView) {
@@ -3385,11 +3377,17 @@ function initScene() {
       renderer.setRenderTarget(C.mirrorRT);
       renderer.render(scene, mirrorCam);
       C.car.visible = true;
+      // Both ends of the mirror have to be on screen, or it is shown at the top instead
+      rearInset.g.visible = [-0.149, 0.149].some((x) => {
+        gTmp.set(x, 0, 0).applyMatrix4(C.mirrorScreen.matrixWorld).project(camera);
+        return Math.abs(gTmp.x) > 1 || Math.abs(gTmp.y) > 1 || gTmp.z > 1;
+      });
+      C.mirrorUnit.visible = !rearInset.g.visible;
     }
     renderer.setRenderTarget(null);
 
     renderer.render(scene, camera);
-    if (hudOn) {
+    if (rearInset.g.visible) {
       renderer.autoClear = false;
       renderer.render(hudScene, hudCam);
       renderer.autoClear = true;

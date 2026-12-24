@@ -40,8 +40,10 @@
         <li><kbd>Enter</kbd> <span>open what you stopped at</span></li>
         <li><kbd>Shift</kbd> <span>boost</span></li>
         <li><kbd>Space</kbd> <span>brake</span></li>
+        <li><kbd>L</kbd> <span>lights</span> <kbd>I</kbd> <span>indicator</span></li>
+        <li><kbd>H</kbd> <span>horn</span> <kbd>V</kbd> <span>drive from inside</span></li>
       </ul>
-      <p class="keys-touch">Steer with the stick on the left. Tap the yellow button to open what you stopped at.</p>
+      <p class="keys-touch">Steer with the left and right arrows, drive with the up and down arrows. Tap the yellow button to open what you stopped at.</p>
       <button class="start-btn" type="button"><span class="when-ready">Start the engine</span><span class="when-loading">Building the island&hellip;</span></button>
     </div>
   </div>
@@ -62,7 +64,6 @@
       </ul>
       <button class="tool btn-night" type="button" aria-pressed="false" title="Night (N)" aria-label="Night"><i class="fas fa-moon"></i></button>
       <button class="tool btn-cam" type="button" aria-pressed="false" title="Follow camera (C)" aria-label="Follow camera"><i class="fas fa-video"></i></button>
-      <button class="tool btn-horn" type="button" title="Horn (H)" aria-label="Horn"><i class="fas fa-bullhorn"></i></button>
       <button class="tool btn-sound" type="button" aria-pressed="true" title="Sound (M)" aria-label="Sound"><i class="fas fa-volume-up"></i></button>
       <button class="tool btn-reset" type="button" title="Put the rickshaw back on its wheels (R)" aria-label="Put the rickshaw back on its wheels"><i class="fas fa-undo"></i></button>
       <button class="tool btn-tidy" type="button" title="Put everything back in place" aria-label="Put everything back in place"><i class="fas fa-broom"></i></button>
@@ -71,10 +72,23 @@
     <canvas class="map" width="360" height="360" aria-hidden="true"></canvas>
     <p class="speed" aria-hidden="true"><b>0</b> km/h</p>
     <button class="prompt" type="button" tabindex="-1"><b></b><kbd>Enter</kbd><em>Tap</em></button>
-    <div class="touch" aria-hidden="true">
-      <div class="stick"><i></i></div>
+    <div class="gear" role="group" aria-label="Rickshaw controls">
+      <button class="btn-lights" type="button" aria-pressed="false" title="Headlights on/off (L)"><i class="fas fa-lightbulb"></i>Lights</button>
+      <button class="btn-indicator" type="button" aria-pressed="false" title="Indicators on/off (I)"><i class="fas fa-exclamation-triangle"></i>Indicator</button>
+      <button class="btn-horn" type="button" title="Horn (H)"><i class="fas fa-bullhorn"></i>Horn</button>
+      <button class="btn-inside" type="button" aria-pressed="false" title="Drive from inside (V)"><i class="fas fa-tachometer-alt"></i>Inside</button>
+    </div>
+    <div class="arrows" role="group" aria-label="Drive with the arrows">
+      <div class="steer">
+        <button type="button" tabindex="-1" data-hold="left" title="Left" aria-label="Steer left"><i class="fas fa-arrow-left"></i></button>
+        <button type="button" tabindex="-1" data-hold="right" title="Right" aria-label="Steer right"><i class="fas fa-arrow-right"></i></button>
+      </div>
+      <div class="gas">
+        <button type="button" tabindex="-1" data-hold="up" title="Forward" aria-label="Drive forward"><i class="fas fa-arrow-up"></i></button>
+        <button type="button" tabindex="-1" data-hold="down" title="Brake and reverse" aria-label="Brake and reverse"><i class="fas fa-arrow-down"></i></button>
+      </div>
       <div class="holds">
-        <button type="button" tabindex="-1" data-hold="boost"><i class="fas fa-angle-double-up"></i></button>
+        <button type="button" tabindex="-1" data-hold="boost">Boost</button>
         <button type="button" tabindex="-1" data-hold="brake">Brake</button>
       </div>
     </div>

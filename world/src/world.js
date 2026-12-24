@@ -11,6 +11,7 @@
  *     is the minimap.
  *   - Page content lives in index.html (#profile). Driving onto a pad opens the matching part
  *     of it in a <dialog>. Without WebGL the page is simply that content (html.no-webgl).
+ *   - Cameras: from above, following (C), and from the driver's seat (V, see seatCamera).
  *   - Everything 3D is drawn in code: there are no model files to load.
  */
 import * as THREE from 'three';
@@ -1078,10 +1079,22 @@ async function start() {
   model.position.y = -0.42;
   car.add(model);
   scene.add(car);
-  const headMat = new THREE.MeshLambertMaterial({ color: '#fff6da', emissive: '#ffe6a8', emissiveIntensity: 0.3 });
+  const headMat = new THREE.MeshLambertMaterial({ color: '#fff6da', emissive: '#ffe6a8', emissiveIntensity: 0.05 });
   const tailMat = new THREE.MeshLambertMaterial({ color: '#c01f1f', emissive: '#ff2a1a', emissiveIntensity: 0.2 });
-  glow.push({ m: headMat, day: 0.3, night: 2 });
   const spin = [];
+  // Indicators: [left, right], each with its own lamp material and glow
+  const indicators = [0, 1].map(() => ({ m: new THREE.MeshLambertMaterial({ color: '#8a4a08', emissive: '#ff9a1a', emissiveIntensity: 0 }), glows: [] }));
+  const indicatorGlow = (() => {
+    const [c, g] = newCanvas(64, 64);
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,214,120,1)'); gr.addColorStop(0.3, 'rgba(255,150,30,.75)'); gr.addColorStop(1, 'rgba(255,120,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    return toTexture(c);
+  })();
+  const driverParts = []; // hidden while you sit in the driver's seat
+  const steerBar = new THREE.Group();
+  let screenGlass, meterTex, meterG;
   const frontFork = new THREE.Group();
   (function buildRickshaw() {
     const black = mat('#23211f'), yellow = mat(C.yellow), dark = mat('#15130f'), chrome = mat('#d9dde0');
@@ -1100,7 +1113,7 @@ async function start() {
     // Canopy: yellow, rolled over the back
     side([[-1.4, 0.95], [-1.3, 0.95], [-1.18, 1.78], [0.62, 1.92], [0.86, 1.86], [0.9, 1.94], [0.6, 2.04], [-1.16, 1.98], [-1.36, 1.8]], 1.5, yellow, 0.04);
     // Windscreen
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.72, 0.03), new THREE.MeshLambertMaterial({ color: '#bfe6ee', transparent: true, opacity: 0.35 }));
+    const glass = screenGlass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.72, 0.03), new THREE.MeshLambertMaterial({ color: '#bfe6ee', transparent: true, opacity: 0.35 }));
     glass.position.set(0, 1.5, -0.9);
     glass.rotation.x = 0.13;
     model.add(glass);
@@ -1110,6 +1123,16 @@ async function start() {
       box(model, 0.05, 0.9, 0.05, black, s * 0.68, 1.42, 0.25);
       cyl(model, 0.1, 0.1, 0.1, headMat, s * 0.36, 0.86, -1.18, 14).rotation.x = Math.PI / 2;
       box(model, 0.16, 0.12, 0.05, tailMat, s * 0.58, 0.52, 1.44);
+      const ind = indicators[s < 0 ? 0 : 1];
+      for (const [x, y, z] of [[0.55, 0.8, -1.04], [0.58, 0.68, 1.43]]) {
+        box(model, 0.16, 0.11, 0.09, ind.m, s * x, y, z, false);
+        const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: indicatorGlow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+        g.position.set(s * (x + 0.06), y, z + Math.sign(z) * 0.1);
+        g.scale.setScalar(1.1);
+        g.visible = false;
+        model.add(g);
+        ind.glows.push(g);
+      }
       const arm = box(model, 0.26, 0.03, 0.03, chrome, s * 0.76, 1.32, -0.92);
       arm.rotation.z = s * 0.3;
       box(model, 0.05, 0.16, 0.2, black, s * 0.9, 1.38, -0.92);
@@ -1125,18 +1148,39 @@ async function start() {
     box(model, 1.2, 0.6, 0.12, '#7a2b20', 0, 1.02, 0.95);
     box(model, 0.6, 0.12, 0.4, '#7a2b20', 0, 0.72, -0.2);
     // Driver, in the khaki shirt auto drivers wear
-    box(model, 0.44, 0.52, 0.28, '#b98f4f', 0, 1.06, -0.16);
+    driverParts.push(box(model, 0.44, 0.52, 0.28, '#b98f4f', 0, 1.06, -0.16));
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), mat('#8d5a3a'));
     head.position.set(0, 1.5, -0.2);
     model.add(head);
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 10, 0, 6.283, 0, 1.5), dark);
     hair.position.set(0, 1.53, -0.17);
     model.add(hair);
+    driverParts.push(head, hair);
     for (const s of [-1, 1]) {
       const a = box(model, 0.1, 0.1, 0.5, '#b98f4f', s * 0.27, 1.14, -0.46);
       a.rotation.x = 0.12;
     }
-    box(model, 0.8, 0.05, 0.05, dark, 0, 1.1, -0.72);
+    // Handlebar: turns with the front wheel and carries the hands
+    steerBar.position.set(0, 1.1, -0.72);
+    model.add(steerBar);
+    box(steerBar, 0.8, 0.05, 0.05, dark);
+    for (const s of [-1, 1]) {
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), mat('#8d5a3a'));
+      hand.position.set(s * 0.27, 0.02, 0.01);
+      steerBar.add(hand);
+    }
+    // Meter on the dash
+    const [mc, mq] = newCanvas(256, 128);
+    meterG = mq;
+    meterTex = toTexture(mc);
+    const pod = new THREE.Group();
+    pod.position.set(0, 1.275, -0.76);
+    pod.scale.setScalar(0.85);
+    pod.rotation.x = -0.35;
+    model.add(pod);
+    box(pod, 0.27, 0.15, 0.05, black, 0, 0, -0.03);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), new THREE.MeshBasicMaterial({ map: meterTex }));
+    pod.add(face);
     // Lettering on the back, and the plate
     const back = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), new THREE.MeshLambertMaterial({ map: signTexture('HORN OK PLEASE', 3.9, 1.2, { bg: C.green }) }));
     back.position.set(0, 1.36, 1.462);
@@ -1200,11 +1244,14 @@ async function start() {
   /* ------------------------------------------------------------------ */
   /* State and controls                                                  */
   /* ------------------------------------------------------------------ */
-  const input = { up: 0, down: 0, left: 0, right: 0, brake: 0, boost: 0, sx: 0, sy: 0, stick: false };
+  const input = { up: 0, down: 0, left: 0, right: 0, brake: 0, boost: 0 };
   let playing = false;
   let paused = false; // a dialog is open
   let night = 0, nightTo = 0;
   let chase = false;
+  let inside = false, lookYaw = 0; // driver's seat camera, and how far the head is turned
+  let lights = false, lightAmt = 0;
+  let indicating = false, blinkOn = false;
   let pad = null;
   let squashed = 0, strike = 0, goalCool = 0, air = 0, flipT = 0, stuckT = 0, steer = 0;
   let azimuth = 0.24, zoom = 1, speed = 0;
@@ -1252,7 +1299,8 @@ async function start() {
     const onButton = e.target.closest?.('button, a');
     if (KEYS[e.code]) {
       if (e.code === 'Space' && onButton) return;
-      input[KEYS[e.code]] = 1;
+      keysDown.add(e.code);
+      syncInput();
       e.preventDefault();
       return;
     }
@@ -1262,54 +1310,78 @@ async function start() {
     else if (e.code === 'KeyR') recover();
     else if (e.code === 'KeyN') toggleNight();
     else if (e.code === 'KeyC') toggleCamera();
+    else if (e.code === 'KeyV') toggleInside();
+    else if (e.code === 'KeyL') setLights(!lights);
+    else if (e.code === 'KeyI') toggleIndicators();
     else if (e.code === 'KeyM') toggleSound();
   });
-  window.addEventListener('keyup', (e) => { if (KEYS[e.code]) input[KEYS[e.code]] = 0; });
-  const releaseAll = () => { Object.assign(input, { up: 0, down: 0, left: 0, right: 0, brake: 0, boost: 0, sx: 0, sy: 0, stick: false }); };
-  window.addEventListener('blur', releaseAll);
+  window.addEventListener('keyup', (e) => { if (keysDown.delete(e.code)) syncInput(); });
 
-  // Mouse or finger on the scene: turn the camera. Wheel: zoom.
-  let drag = null;
-  canvas.addEventListener('pointerdown', (e) => { if (playing) { drag = { id: e.pointerId, x: e.clientX }; canvas.setPointerCapture(e.pointerId); } });
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drag || drag.id !== e.pointerId) return;
-    azimuth = clamp(azimuth - (e.clientX - drag.x) * 0.006, -1.1, 1.1);
-    drag.x = e.clientX;
-  });
-  const endDrag = () => { drag = null; };
-  canvas.addEventListener('pointerup', endDrag);
-  canvas.addEventListener('pointercancel', endDrag);
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0011), 0.6, 1.9); }, { passive: false });
-
-  // Touch joystick
-  const stick = $('.stick'), knob = $('.stick i');
-  stick.addEventListener('pointerdown', (e) => { stick.setPointerCapture(e.pointerId); input.stick = true; moveStick(e); });
-  stick.addEventListener('pointermove', (e) => { if (input.stick) moveStick(e); });
-  function moveStick(e) {
-    const b = stick.getBoundingClientRect();
-    const r = b.width / 2;
-    let x = (e.clientX - b.left - r) / r, y = (e.clientY - b.top - r) / r;
-    const l = Math.hypot(x, y);
-    if (l > 1) { x /= l; y /= l; }
-    input.sx = x;
-    input.sy = -y;
-    knob.style.transform = `translate(${x * r * 0.6}px, ${y * r * 0.6}px)`;
+  // On-screen arrows, boost and brake. Several can be held at once, and a finger can slide
+  // from one arrow to the next. The keys light up the same buttons.
+  const keysDown = new Set();
+  const held = new Map(); // pointerId -> button
+  const holdButtons = $$('[data-hold]');
+  function syncInput() {
+    for (const k of Object.keys(input)) input[k] = 0;
+    for (const c of keysDown) input[KEYS[c]] = 1;
+    for (const b of held.values()) input[b.dataset.hold] = 1;
+    for (const b of holdButtons) b.classList.toggle('is-active', !!input[b.dataset.hold]);
   }
-  const endStick = () => { input.stick = false; input.sx = input.sy = 0; knob.style.transform = ''; };
-  stick.addEventListener('pointerup', endStick);
-  stick.addEventListener('pointercancel', endStick);
-  $$('[data-hold]').forEach((b) => {
-    const key = b.dataset.hold;
-    b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); input[key] = 1; });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { input[key] = 0; });
-    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  const releaseAll = () => { keysDown.clear(); held.clear(); syncInput(); };
+  window.addEventListener('blur', releaseAll);
+  const letGo = (e) => { if (held.delete(e.pointerId)) syncInput(); };
+  for (const b of holdButtons) {
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button || paused) return;
+      e.preventDefault();
+      b.setPointerCapture(e.pointerId);
+      held.set(e.pointerId, b);
+      syncInput();
+    });
+    b.addEventListener('pointermove', (e) => {
+      const now = held.get(e.pointerId);
+      if (!now) return;
+      const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-hold]');
+      if (over && over !== now) { held.set(e.pointerId, over); syncInput(); }
+    });
+    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, letGo);
+  }
+  $('.hud').addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // One finger or the mouse on the scene: turn the camera. Wheel or two fingers: zoom.
+  const touches = new Map();
+  let pinch = 0;
+  const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!playing) return;
+    touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    canvas.setPointerCapture(e.pointerId);
+    if (touches.size === 2) pinch = spread();
   });
+  canvas.addEventListener('pointermove', (e) => {
+    const t = touches.get(e.pointerId);
+    if (!t) return;
+    const dx = e.clientX - t.x;
+    t.x = e.clientX;
+    t.y = e.clientY;
+    if (touches.size === 1) {
+      if (inside) lookYaw = clamp(lookYaw + dx * 0.005, -1.5, 1.5);
+      else azimuth = clamp(azimuth - dx * 0.006, -1.1, 1.1);
+    } else if (touches.size === 2) {
+      const d = spread();
+      if (pinch > 0 && d > 0) zoom = clamp((zoom * pinch) / d, 0.6, 1.9);
+      pinch = d;
+    }
+  });
+  const endDrag = (e) => { touches.delete(e.pointerId); pinch = touches.size === 2 ? spread() : 0; };
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, endDrag);
+  canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoom = clamp(zoom * Math.exp(e.deltaY * 0.0011), 0.6, 1.9); }, { passive: false });
 
   /* ---------------- Dialogs ---------------- */
   const dlg = $('.panel'), dlgBody = $('.panel-body');
   function showDialog(node, wide) {
     releaseAll();
-    endStick();
     paused = true;
     dlg.classList.toggle('panel-wide', !!wide);
     dlgBody.replaceChildren(node);
@@ -1354,17 +1426,42 @@ async function start() {
     toastT = setTimeout(() => toastEl.classList.remove('is-on'), 2600);
   }
   $('.bugs span').textContent = `/${bugs.length}`;
+  const press = (sel, on) => $(sel).setAttribute('aria-pressed', String(on));
   function toggleNight() {
     nightTo = nightTo ? 0 : 1;
-    $('.btn-night').setAttribute('aria-pressed', String(!!nightTo));
+    press('.btn-night', !!nightTo);
+    setLights(!!nightTo); // dark: headlights on. They can still be switched by hand.
+  }
+  function setLights(on) {
+    lights = on;
+    press('.btn-lights', on);
+  }
+  function toggleIndicators() {
+    indicating = !indicating;
+    press('.btn-indicator', indicating);
   }
   function toggleCamera() {
+    if (inside) toggleInside();
     chase = !chase;
-    $('.btn-cam').setAttribute('aria-pressed', String(chase));
+    press('.btn-cam', chase);
+  }
+  function toggleInside() {
+    inside = !inside;
+    if (inside && chase) { chase = false; press('.btn-cam', false); }
+    press('.btn-inside', inside);
+    lookYaw = 0;
+    for (const p of driverParts) p.visible = !inside;
+    screenGlass.material.opacity = inside ? 0.07 : 0.35;
+    camera.up.set(0, 1, 0);
+    setLens();
+    snapCamera();
   }
   $('.btn-night').addEventListener('click', toggleNight);
   $('.btn-cam').addEventListener('click', toggleCamera);
   $('.btn-horn').addEventListener('click', horn);
+  $('.btn-lights').addEventListener('click', () => setLights(!lights));
+  $('.btn-indicator').addEventListener('click', toggleIndicators);
+  $('.btn-inside').addEventListener('click', toggleInside);
   $('.btn-reset').addEventListener('click', () => { recover(); });
   $('.btn-tidy').addEventListener('click', () => { movers.forEach(putBack); strike = 0; toast('Everything is back in place.'); });
   const placesBtn = $('.btn-places'), placesList = $('.places');
@@ -1515,7 +1612,6 @@ async function start() {
     const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0));
     const vf = chassis.velocity.dot(f);
     let gas = input.up - input.down, turn = input.left - input.right;
-    if (input.stick) { gas = Math.abs(input.sy) > 0.15 ? input.sy : 0; turn = -input.sx; }
     if (!playing || paused) gas = turn = 0;
     const boost = input.boost && gas > 0;
     const top = boost ? 25 : 15.5;
@@ -1548,11 +1644,11 @@ async function start() {
     if (flipT > 1.8) recover();
     // Beached on something: hop off it
     const wheelsDown = vehicle.wheelInfos.filter((w) => w.isInContact).length;
-    stuckT = wheelsDown < 3 && Math.abs(speed) < 1.5 && (input.up || input.down || input.stick) ? stuckT + dt : 0;
+    stuckT = wheelsDown < 3 && Math.abs(speed) < 1.5 && (input.up || input.down) ? stuckT + dt : 0;
     if (stuckT > 0.7) {
       stuckT = 0;
       const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0));
-      const dir = input.down || input.sy < 0 ? -5 : 5;
+      const dir = input.down ? -5 : 5;
       chassis.velocity.set(f.x * dir, 6, f.z * dir);
     }
     // Air time
@@ -1637,9 +1733,72 @@ async function start() {
     sun.intensity = lerp(2.6, 1, night);
     hemi.color.lerpColors(DAY.hemi, NIGHT.hemi, night);
     hemi.intensity = lerp(1.7, 1.35, night);
-    beam.intensity = night * 90;
+    lamps();
     for (const e of glow) e.m.emissiveIntensity = lerp(e.day, e.night, night);
     waterU.uNight.value = night;
+  }
+
+  function lamps() {
+    beam.intensity = lightAmt * lerp(35, 90, night);
+    headMat.emissiveIntensity = lerp(0.05, 2, lightAmt);
+  }
+
+  /* The meter on the dash: speed, indicators and headlights */
+  let meterKey = '';
+  function drawMeter(left, right) {
+    const v = Math.round(Math.abs(speed) * 3.6);
+    const key = `${v}|${left}|${right}|${lights}`;
+    if (key === meterKey) return;
+    meterKey = key;
+    const g = meterG;
+    g.fillStyle = '#15130f';
+    g.fillRect(0, 0, 256, 128);
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = C.yellow;
+    g.font = `800 72px ${DISPLAY}`;
+    g.fillText(v, 128, 58);
+    g.fillStyle = C.cream;
+    g.font = `500 22px ${DISPLAY}`;
+    g.fillText('km/h', 128, 106);
+    for (const [on, x, d] of [[left, 34, -1], [right, 222, 1]]) {
+      g.fillStyle = on ? '#39e07a' : '#3a352e';
+      g.beginPath();
+      g.moveTo(x + d * 20, 44); g.lineTo(x - d * 14, 20); g.lineTo(x - d * 14, 68);
+      g.fill();
+    }
+    g.fillStyle = lights ? '#5db4ff' : '#3a352e';
+    g.beginPath(); g.arc(218, 104, 11, 0, 7); g.fill();
+    meterTex.needsUpdate = true;
+  }
+
+  /* The lamps you switch from the vehicle buttons */
+  function signals(dt) {
+    if (Math.abs(lightAmt - +lights) > 0.001) { lightAmt = damp(lightAmt, +lights, 14, dt); lamps(); }
+    // The button blinks both sides; steering blinks that side by itself
+    const on = (performance.now() / 1000) * 1.5 % 1 < 0.55;
+    if (on !== blinkOn) {
+      blinkOn = on;
+      if (indicating && playing && !paused) beep(on ? 1500 : 1150, 0, 0.035, 'triangle', 0.05);
+    }
+    const lit = [input.left && !input.right, input.right && !input.left].map((turning) => on && playing && (indicating || !!turning));
+    indicators.forEach((ind, i) => {
+      ind.m.emissiveIntensity = lit[i] ? 2.2 : 0;
+      for (const g of ind.glows) { g.visible = lit[i]; g.material.opacity = lit[i] ? 0.95 : 0; }
+    });
+    steerBar.rotation.y = steer * 0.6;
+    if (inside) drawMeter(lit[0], lit[1]);
+  }
+
+  /* Driver's seat: the eye rides on the rickshaw, so it leans and bounces with it */
+  const EYE = new THREE.Vector3(0, 1.5, -0.2);
+  function seatCamera(dt) {
+    if (!touches.size && Math.abs(speed) > 2) lookYaw = damp(lookYaw, 0, 1.6, dt); // eyes back on the road
+    model.updateWorldMatrix(true, false);
+    camera.position.copy(EYE).applyMatrix4(model.matrixWorld);
+    const yaw = lookYaw + steer * 0.35;
+    camera.up.set(0, 1, 0).transformDirection(model.matrixWorld);
+    camera.lookAt(v3.set(EYE.x - Math.sin(yaw) * 10, EYE.y - 0.9, EYE.z - Math.cos(yaw) * 10).applyMatrix4(model.matrixWorld));
   }
 
   let wheelSpin = 0, frame = 0, artT = 0;
@@ -1697,7 +1856,8 @@ async function start() {
     ring.visible = !!pad;
     if (pad) { ring.position.set(pad.x, 0.12, pad.z); ring.scale.setScalar(pad.r - 0.5 + (reduceMotion ? 0 : Math.sin(T * 4) * 0.08)); }
     waterU.uTime.value = T;
-    tailMat.emissiveIntensity = input.brake || (input.down && speed > 1) ? 2.4 : 0.2 + night * 0.7;
+    tailMat.emissiveIntensity = input.brake || (input.down && speed > 1) ? 2.4 : 0.2 + lightAmt * 0.7;
+    signals(dt);
 
     if (Math.abs(night - nightTo) > 0.001) { night = damp(night, nightTo, 3, dt); light(); }
 
@@ -1725,8 +1885,11 @@ async function start() {
     const rate = chase ? 6 : 5;
     camPos.set(damp(camPos.x, gp.x, rate, dt), damp(camPos.y, gp.y, rate, dt), damp(camPos.z, gp.z, rate, dt));
     camAt.set(damp(camAt.x, ga.x, rate, dt), damp(camAt.y, ga.y, rate, dt), damp(camAt.z, ga.z, rate, dt));
-    camera.position.copy(camPos);
-    camera.lookAt(camAt);
+    if (inside) seatCamera(dt);
+    else {
+      camera.position.copy(camPos);
+      camera.lookAt(camAt);
+    }
     clearView(dt);
     sun.target.position.set(car.position.x, 0, car.position.z - 4);
     sun.position.set(car.position.x - 24, 46, car.position.z + 14);
@@ -1738,12 +1901,17 @@ async function start() {
     }
   }
 
+  function setLens() {
+    const tall = camera.aspect < 1;
+    camera.fov = inside ? (tall ? 78 : 64) : tall ? 46 : 38;
+    camera.near = inside ? 0.05 : 0.5;
+    camera.updateProjectionMatrix();
+  }
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    camera.fov = w < h ? 46 : 38;
-    camera.updateProjectionMatrix();
+    setLens();
   }
   window.addEventListener('resize', resize);
   resize();
@@ -1779,5 +1947,5 @@ async function start() {
   root.classList.add('is-ready');
 
   // Small hook for checking the page from the console
-  window.sanjuWorld = { travel, step: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, state: () => ({ x: chassis.position.x, y: chassis.position.y, z: chassis.position.z, speed, pad: pad?.label ?? null, squashed, strike, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), place, pads: () => pads.map(({ x, z, label }) => ({ x, z, label })), bugs: () => bugs.map(({ x, z }) => ({ x, z })) };
+  window.sanjuWorld = { travel, step: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, state: () => ({ lights, indicating, lit: indicators.map((i) => i.m.emissiveIntensity > 0), beam: beam.intensity, inside, chase, night: nightTo, zoom, input: { ...input }, heading: Math.atan2(-fwd.x, -fwd.z), x: chassis.position.x, y: chassis.position.y, z: chassis.position.z, speed, pad: pad?.label ?? null, squashed, strike, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), place, pads: () => pads.map(({ x, z, label }) => ({ x, z, label })), bugs: () => bugs.map(({ x, z }) => ({ x, z })) };
 }

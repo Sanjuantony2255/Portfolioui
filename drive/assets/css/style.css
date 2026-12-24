@@ -1576,6 +1576,37 @@ html::-webkit-scrollbar-thumb {
   }
 }
 
+/* Small phones: every dashboard button has to stay on the screen */
+@media (max-width: 380px) {
+  .dash {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .speedo {
+    width: 46px;
+    height: 46px;
+  }
+
+  .speedo-read b {
+    font-size: 14px;
+  }
+
+  .speedo-read small {
+    font-size: 7px;
+  }
+
+  .dash-buttons {
+    gap: 3px;
+  }
+
+  .dash-btn {
+    width: 36px;
+    min-width: 36px;
+    height: 42px;
+  }
+}
+
 /* Landscape phones: short screens, so park the card beside the car */
 @media (max-width: 900px) and (max-height: 500px) and (orientation: landscape) {
   .stop,

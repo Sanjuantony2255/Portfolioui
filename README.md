@@ -80,7 +80,7 @@ The Drive page turns the profile into a road trip. Scrolling is the throttle: a 
 - **Auto tour** drives to every stop on its own; **Next stop**, the trip-meter markers and in-page links drive to one stop.
 - **Horn** (H key, or tap the car) and **headlights** (L key) are on the dashboard; N drives to the next stop.
 - **Drive inside car** (V key, or the gauge button) switches to the driver's seat of the right-hand-drive cockpit: steering wheel, digital cluster, leather dash, door cards and a clear windscreen view. The camera moves with the body as the suspension pitches and rolls.
-- **Mirrors show what is really behind the car.** Each wing mirror renders the scene from the driver's eye reflected in its glass, so the view shifts with the car like a real mirror (the passenger mirror is slightly convex). The interior mirror is a ClearSight camera mirror, as on the real Defender, because the spare wheel blocks the rear glass. On screens too narrow to show a wing mirror through the side window, the same live view appears in a small inset at the top of the screen.
+- **Mirrors show what is really behind the car.** Inside the car only the rear mirror is shown: a ClearSight camera mirror, as on the real Defender, because the spare wheel blocks the rear glass. On screens too narrow to show it in the windscreen, the same live view appears at the top centre of the screen. The two wing mirrors, with real reflections, are visible from outside.
 - Roadside trees, billboards and buildings that would stand between the camera and the car are hidden until the camera has passed them, so the car stays in view on any screen shape.
 - On phones the car stays in the top half of the screen and the cards rise from below; the trip meter and dashboard become bars.
 - Everything (road, car, trees, billboards, sky) is drawn in code, so there are no model files to load.
@@ -99,10 +99,11 @@ Browsers without WebGL still get every card as a normal scrolling page.
 
 The World page is a free-roam island. An auto-rickshaw with real physics ([cannon-es](https://github.com/pmndrs/cannon-es)) drives anywhere on it, and stopping on a dashed circle opens that part of the profile.
 
-- **Drive** with WASD or the arrow keys, Shift to boost, Space to brake, Enter to open. On phones: a stick, a boost and a brake button.
+- **Drive** with WASD or the arrow keys, Shift to boost, Space to brake, Enter to open, or hold the on-screen arrows. On phones the left and right arrows sit under one thumb, up and down (plus boost and brake) under the other.
 - **Places** jumps straight to any area, so nobody has to drive to reach the content. `world/index.html#projects` (or `#about`, `#experience`, `#education`, `#skills`, `#certificates`, `#playground`, `#contact`) starts there.
 - **Things to do:** crash into the name, knock down the skill crates, bowl, jump the ramp, score a goal, and find all 20 bugs.
-- **Other keys:** N night, C follow camera, H horn, M sound, R back on the wheels. Drag to turn the camera, scroll to zoom.
+- **Rickshaw buttons:** Lights on/off (L; they also come on with night), Indicator on/off (I; steering blinks that side by itself), Horn (H) and Inside (V), the camera in the driver's seat with a working meter.
+- **Other keys:** N night, C follow camera, M sound, R back on the wheels. Drag to turn the camera (or to look around inside), scroll or pinch to zoom.
 
 Files:
 
