@@ -26,6 +26,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; box-shadow: 0 0 0 2px var(--cream); }
 #world:focus { outline: none; box-shadow: none; }
 [hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
 /* ---- Island ---- */
 #world, .intro, .hud, .toast { display: none; }
@@ -63,7 +64,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .has-webgl .hud { display: block; position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0; transition: opacity .35s; user-select: none; -webkit-user-select: none; }
 .is-playing .hud { opacity: 1; }
 .hud button, .places { pointer-events: auto; }
-.toolbar { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 58px); left: var(--edge); display: flex; gap: 6px; }
+.toolbar { position: absolute; z-index: 2; top: calc(max(14px, env(safe-area-inset-top)) + 58px); left: var(--edge); display: flex; gap: 6px; }
 .tool { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 42px; height: 42px; padding: 0 12px; background: var(--cream); border: 0; border-radius: 8px; font-weight: 800; }
 .tool:hover { background: #fff; }
 .tool[aria-pressed="true"]:not(.btn-sound), .tool[aria-expanded="true"] { background: var(--ink); color: var(--yellow); }
@@ -78,7 +79,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .map { position: absolute; right: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); width: 180px; height: 180px; border: 5px solid var(--cream); border-radius: 50%; }
 .speed { position: absolute; left: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); padding: 4px 16px 2px; background: var(--ink); color: var(--cream); border-radius: 8px; }
 .speed b { display: inline-block; min-width: 1.6em; font-size: 30px; line-height: 1.25; color: var(--yellow); font-variant-numeric: tabular-nums; }
-.prompt { position: absolute; left: 50%; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 52px); display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(460px, calc(100vw - 32px)); padding: 11px 14px 10px 20px; background: var(--yellow); border: 0; border-radius: 8px; font-size: 19px; line-height: 1.2; text-align: left; transform: translate(-50%, 24px); opacity: 0; visibility: hidden; transition: transform .2s, opacity .2s, visibility .2s; }
+.prompt { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(460px, calc(100vw - 32px)); padding: 11px 14px 10px 20px; background: var(--yellow); border: 0; border-radius: 8px; font-size: 19px; line-height: 1.2; text-align: left; transform: translate(-50%, 24px); opacity: 0; visibility: hidden; transition: transform .2s, opacity .2s, visibility .2s; }
 .prompt.is-on { transform: translate(-50%, 0); opacity: 1; visibility: visible; }
 .prompt kbd { background: var(--ink); color: var(--yellow); }
 .prompt em { display: none; padding: 5px 12px 3px; background: var(--ink); color: var(--yellow); border-radius: 5px; font-style: normal; font-weight: 800; font-size: 16px; }
@@ -86,9 +87,9 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .speed { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 122px); }
 
-/* Rickshaw buttons: lights, indicator, horn, inside view */
-.gear { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); display: flex; gap: 5px; transform: translateX(-50%); }
-.gear button { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 46px; height: 38px; padding: 3px 6px 2px; background: var(--cream); border: 0; border-radius: 7px; font-size: 10px; font-weight: 800; line-height: 1; white-space: nowrap; }
+/* Rickshaw buttons: compact icon-only controls for lights, indicator, horn, inside view */
+.gear { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 5px; transform: translateX(-50%); }
+.gear button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; background: rgb(255 243 214 / .84); border: 0; border-radius: 8px; }
 .gear i { font-size: 14px; }
 .gear button:hover { background: #fff; }
 .gear button:active, .gear button[aria-pressed="true"] { background: var(--ink); color: var(--yellow); }
@@ -118,14 +119,14 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .holds { right: calc(var(--edge) + var(--b) + 8px); }
   .arrows button { grid-area: auto; border-radius: 14px; font-size: 22px; }
   .holds button { font-size: 15px; background: rgb(255 243 214 / .82); }
-  .arrows button:hover, .gear button:not([aria-pressed="true"]):not(:active):hover { background: rgb(255 243 214 / .88); }
+  .arrows button:hover, .gear button:not([aria-pressed="true"]):not(:active):hover { background: rgb(255 243 214 / .78); }
   .arrows button.is-active { background: var(--yellow); }
-  .gear { bottom: calc(var(--low) + var(--b) * 2 + 12px); gap: 5px; }
-  .gear button { min-width: 42px; height: 36px; padding: 2px 6px 1px; background: rgb(255 243 214 / .88); font-size: 9.5px; }
-  .gear i { font-size: 13px; }
+  .gear { left: var(--edge); top: calc(max(14px, env(safe-area-inset-top)) + 112px); bottom: auto; flex-direction: column; gap: 5px; transform: none; }
+  .gear button { width: 34px; height: 34px; background: rgb(255 243 214 / .78); }
+  .gear i { font-size: 14px; }
   .speed { display: none; }
   .map { width: 104px; height: 104px; border-width: 4px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 112px); }
-  .prompt { bottom: calc(var(--low) + var(--b) * 2 + 56px); }
+  .prompt { bottom: calc(var(--low) + var(--b) * 2 + 16px); }
 }
 @media (max-width: 620px) {
   .brand span, .btn-tidy, .bugs em { display: none; }
@@ -148,24 +149,24 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .places { columns: 2; width: 340px; }
   .map { width: 92px; height: 92px; top: calc(max(14px, env(safe-area-inset-top)) + 108px); }
 }
-/* Narrow desktop window: the buttons move up, clear of the arrows and the map */
+/* Narrow desktop window: the mini buttons move to the left edge, clear of the road */
 @media (pointer: fine) and (max-width: 760px) {
   .map { width: 120px; height: 120px; }
-  .gear { bottom: 150px; }
-  .prompt { bottom: 200px; }
+  .gear { left: var(--edge); top: calc(max(14px, env(safe-area-inset-top)) + 112px); bottom: auto; flex-direction: column; transform: none; }
+  .prompt { bottom: 150px; }
 }
-/* Phone on its side: the buttons fit between the two thumbs */
+/* Phone on its side: the mini buttons fit cleanly between the two thumbs */
 @media (pointer: coarse) and (orientation: landscape) {
-  .gear { bottom: var(--low); }
-  .prompt { bottom: calc(var(--low) + 46px); }
+  .gear { left: 50%; top: auto; bottom: var(--low); flex-direction: row; transform: translateX(-50%); }
+  .prompt { bottom: calc(var(--low) + 44px); }
 }
 @media (pointer: coarse) and (max-height: 520px) {
   .hud { --b: 58px; --low: max(14px, env(safe-area-inset-bottom)); }
   .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 58px); height: 42px; }
   .gear { gap: 4px; }
-  .gear button { min-width: 38px; height: 34px; padding: 2px 5px 1px; font-size: 9px; }
+  .gear button { width: 32px; height: 32px; }
   .gear i { font-size: 13px; }
-  .prompt { bottom: calc(var(--low) + 44px); }
+  .prompt { bottom: calc(var(--low) + 40px); }
 }
 @media (pointer: coarse) and (max-height: 385px) {
   .hud { --b: 52px; }
