@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 // Checks the repository, or another copy of the site given as the first argument
 const ROOT = process.argv[2] ? resolve(process.argv[2]) : resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SKIP_DIRS = new Set(['.git', 'node_modules', 'apk-build', '.github', '.claude', 'tools', 'flutter_app', 'qa-platform']);
+const SKIP_DIRS = new Set(['.git', 'node_modules', 'apk-build', '.github', '.claude', 'tools', 'flutter_app']);
 const PAGE_EXT = /\.(html?|css)$/i;
 
 function walk(dir, out = []) {

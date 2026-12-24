@@ -448,17 +448,6 @@ html::-webkit-scrollbar-thumb {
   transform: translateY(-2px);
 }
 
-/* Support page: the button carries a text label, so it is a pill instead of a circle */
-.support-actions .bmc-btn {
-  width: auto;
-  gap: 10px;
-  padding: 0 16px;
-  white-space: nowrap;
-  border-radius: 999px;
-  font-size: 16px;
-  font-weight: 600;
-}
-
 .icon-btn {
   width: 46px;
   height: 46px;
@@ -737,11 +726,11 @@ html::-webkit-scrollbar-thumb {
   }
 
   .orbit-chip:nth-child(1) {
-    left: -2%;
+    left: -6%;
   }
 
   .orbit-chip:nth-child(2) {
-    right: -2%;
+    right: -8%;
   }
 
   .hero-socials .bmc-btn {

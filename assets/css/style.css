@@ -160,7 +160,7 @@ header .navbar ul li a:hover {
     width: 100%;
     margin: 1rem 0;
     border-radius: 0.5rem;
-    max-width: 26rem;
+    width: 26rem;
   }
   header .navbar ul li a {
     display: block;
@@ -192,7 +192,6 @@ header .navbar ul li a:hover {
   flex-wrap: wrap;
   gap: 1.5rem;
   min-height: 100vh;
-  padding-top: 8.5rem; /* clear the fixed header */
   align-items: center;
 }
 .home #particles-js {
@@ -549,7 +548,7 @@ header .navbar ul li a:hover {
     margin: 0;
   }
   .skills .container .row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     margin: 1rem;
     padding: 2rem 0.2rem 2rem 0.2rem;
     gap: 1rem;
@@ -557,13 +556,6 @@ header .navbar ul li a:hover {
   .skills .container {
     margin-top: 5px;
     width: 100%;
-  }
-}
-@media screen and (max-width: 360px) {
-  .skills .container .bar .info span {
-    margin-left: 0;
-    font-size: 1.6rem;
-    text-align: center;
   }
 }
 /* skills media queries ends*/

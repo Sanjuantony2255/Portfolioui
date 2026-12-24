@@ -11,15 +11,15 @@
     flutter build apk --release
 
   What it does:
-  1. Copies the website (index.html, support.html, assets, 3d, drive, world, night-mode; without the
-     3d/src, drive/src and world/src authoring sources) into flutter_app/assets/web. Images and PDFs that no
+  1. Copies the website (index.html, support.html, assets, 3d, drive, world, night-mode; without
+     the 3d/src, drive/src and world/src authoring sources) into flutter_app/assets/web. Images and PDFs that no
      page, stylesheet or script names are left out: they are originals and backups (such as the
      PNG/JPG copies of the .webp images) that the site never loads. The scripts name their images
      literally (only favicon-64.png and profile.webp), so a name search finds every file in use.
   2. Lists every copied folder in flutter_app/pubspec.yaml, because a Flutter asset folder entry
      does not include its subfolders.
   3. If flutter_app/android exists, sets the app name, the internet permission (the app serves
-     the site from its own 127.0.0.1 server, and the text fonts come from Google Fonts), plain HTTP for
+     the site from its own 127.0.0.1 server, and fonts and icons come from CDNs), plain HTTP for
      127.0.0.1 only, intents for opening links, email, phone and PDFs, and a dark launch screen.
 */
 import fs from 'node:fs';

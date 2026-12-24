@@ -1141,8 +1141,7 @@ header .navbar ul li a.active::after {
   }
 }
 
-/* Menu button: the links do not fit beside the logo below this width */
-@media (max-width: 991px) {
+@media (max-width: 768px) {
   #menu {
     display: block;
   }
@@ -1191,9 +1190,7 @@ header .navbar ul li a.active::after {
   header .navbar ul li a::after {
     display: none;
   }
-}
-
-@media (max-width: 768px) {
+  
   .home {
     flex-direction: column-reverse;
     text-align: center;

@@ -68,8 +68,6 @@ $(document).ready(function () {
                 }
             });
         }
-        // The cards moved: let ScrollReveal measure them again
-        window.dispatchEvent(new Event('resize'));
     });
 
     // <!-- emailjs to mail contact form data -->
@@ -199,19 +197,17 @@ srtop.reveal('.skills .container', { interval: 200 });
 srtop.reveal('.skills .container .bar', { delay: 400 });
 
 /* SCROLL EDUCATION */
-// No interval on card lists: ScrollReveal shows an interval sequence strictly in order, so one
-// card that is scrolled past quickly or filtered out keeps every later card invisible
-srtop.reveal('.education .box');
+srtop.reveal('.education .box', { interval: 200 });
 
 /* SCROLL PROJECTS */
-srtop.reveal('.work .box');
+srtop.reveal('.work .box', { interval: 100, reset: false });
 
 /* SCROLL EXPERIENCE */
 srtop.reveal('.experience .timeline', { delay: 400 });
 srtop.reveal('.experience .timeline .container', { interval: 400 });
 
 /* SCROLL CERTIFICATIONS */
-srtop.reveal('.certifications .box');
+srtop.reveal('.certifications .box', { interval: 100, reset: false });
 
 /* SCROLL CONTACT */
 srtop.reveal('.contact .container', { delay: 400 });

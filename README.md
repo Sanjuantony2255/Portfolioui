@@ -26,11 +26,11 @@ GitHub Pages runs on Linux, where file names are case-sensitive: `Logo.PNG` and 
 
 `flutter_app/` is a small Flutter app that shows the website full-screen in a WebView, laid out exactly like the phone view of the site:
 
-- The site is bundled inside the APK and served from the app's own `127.0.0.1` server, so all five modes (light, dark, 3D, Drive, World) work, including WebGL. Icons and scripts are bundled too (`assets/vendor`), so the app opens without internet; only the Google Fonts and one stock project image need a connection.
+- The site is bundled inside the APK and served from the app's own `127.0.0.1` server, so all five modes (light, dark, 3D, Drive, World) work, including WebGL. Fonts and icons still load from their CDNs, so the app needs internet for those.
 - Other websites, email and phone links open in the phone's own apps. The resume PDFs open in the phone's PDF viewer.
 - The Android back button goes back through the site's pages, then closes the app. The page stays clear of the status bar, notch and gesture bar.
 
-Only `flutter_app/lib`, `pubspec.yaml` and `analysis_options.yaml` are in the repository. The workflow uses Java 21 (Java 17 fails in the Android lint step) and a pinned Flutter version. It runs `flutter create` to make the Android project, then `node tools/prepare-flutter-app.mjs`. That script copies the site into the app, leaving out images and PDFs no page uses (about 12 MB instead of 77 MB), and sets the app name, permissions and a dark launch screen. The script's header shows how to build on your own computer.
+Only `flutter_app/lib`, `pubspec.yaml` and `analysis_options.yaml` are in the repository. The workflow runs `flutter create` to make the Android project, then `node tools/prepare-flutter-app.mjs`. That script copies the site into the app, leaving out images and PDFs no page uses (about 12 MB instead of 77 MB), and sets the app name, permissions and a dark launch screen. The script's header shows how to build on your own computer.
 
 The APK is a release build signed with a debug key made fresh on each run. Android therefore will not install a newer APK over an older one: uninstall the old app first.
 
@@ -80,7 +80,7 @@ The Drive page turns the profile into a road trip. Scrolling is the throttle: a 
 - **Auto tour** drives to every stop on its own; **Next stop**, the trip-meter markers and in-page links drive to one stop.
 - **Horn** (H key, or tap the car) and **headlights** (L key) are on the dashboard; N drives to the next stop.
 - **Drive inside car** (V key, or the gauge button) switches to the driver's seat of the right-hand-drive cockpit: steering wheel, digital cluster, leather dash, door cards and a clear windscreen view. The camera moves with the body as the suspension pitches and rolls.
-- **Mirrors show what is really behind the car.** Each wing mirror renders the scene from the driver's eye reflected in its glass, so the view shifts with the car like a real mirror (the passenger mirror is slightly convex). The interior mirror is a ClearSight camera mirror, as on the real Defender, because the spare wheel blocks the rear glass. In a narrow desktop window, the same live view appears in a small inset at the top of the screen. On phones and small tablets (mobile view) the cockpit has no mirrors.
+- **Mirrors show what is really behind the car.** Each wing mirror renders the scene from the driver's eye reflected in its glass, so the view shifts with the car like a real mirror (the passenger mirror is slightly convex). The interior mirror is a ClearSight camera mirror, as on the real Defender, because the spare wheel blocks the rear glass. On screens too narrow to show a wing mirror through the side window, the same live view appears in a small inset at the top of the screen.
 - Roadside trees, billboards and buildings that would stand between the camera and the car are hidden until the camera has passed them, so the car stays in view on any screen shape.
 - On phones the car stays in the top half of the screen and the cards rise from below; the trip meter and dashboard become bars.
 - Everything (road, car, trees, billboards, sky) is drawn in code, so there are no model files to load.
@@ -92,6 +92,8 @@ Files:
 - `drive/assets/css/style.css` — layout for desktop, tablet and phone
 
 After editing `drive/src/drive.js`, rebuild the bundle with `npm run build:drive` (see [Build tools](#build-tools-only-for-editing-the-3d-drive-or-world-source)).
+
+Browsers without WebGL still get every card as a normal scrolling page.
 
 ## World mode
 
@@ -110,9 +112,5 @@ Files:
 - `world/assets/fonts` — Baloo Chettan 2, under the SIL Open Font License
 
 Browsers without WebGL get the profile as a normal page. Opened straight from disk (`file://`), the island works but signs show titles without pictures, because browsers block reading local images; use a local server to see them.
-
-# sanjuantony
-
-Browsers without WebGL still get every card as a normal scrolling page.
 
 # sanjuantony

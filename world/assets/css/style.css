@@ -86,33 +86,30 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .touch { display: none; }
 
-.touch-ui .keys-desk, .touch-ui .prompt kbd { display: none; }
-.touch-ui .keys-touch, .touch-ui .prompt em { display: block; }
-.touch-ui .touch { display: block; }
-.hud button, .stick { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-.touch-ui .stick, .touch-ui .holds button { position: relative; pointer-events: auto; touch-action: none; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
-.touch-ui .stick { position: absolute; left: calc(var(--edge) + 4px); bottom: max(26px, env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; background: rgb(31 26 23 / .42); border: 3px solid var(--cream); }
-.touch-ui .stick i { position: absolute; inset: 35px; border-radius: 50%; background: var(--yellow); pointer-events: none; }
-.touch-ui .holds { position: absolute; right: calc(var(--edge) + 4px); bottom: max(26px, env(safe-area-inset-bottom)); display: grid; gap: 12px; }
-.touch-ui .holds button { width: 68px; height: 60px; padding: 0; border: 0; border-radius: 14px; background: var(--cream); font-weight: 800; }
-.touch-ui .holds button:active { background: var(--yellow); }
-.touch-ui .speed { display: none; }
-.touch-ui .map { width: 104px; height: 104px; border-width: 4px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 112px); }
-.touch-ui .prompt { bottom: calc(max(26px, env(safe-area-inset-bottom)) + 156px); }
+@media (pointer: coarse) {
+  .keys-desk, .prompt kbd { display: none; }
+  .keys-touch, .prompt em { display: block; }
+  .touch { display: block; }
+  .stick, .holds button { position: relative; pointer-events: auto; touch-action: none; -webkit-touch-callout: none; }
+  .stick { position: absolute; left: calc(var(--edge) + 4px); bottom: max(26px, env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; background: rgb(31 26 23 / .42); border: 3px solid var(--cream); }
+  .stick i { position: absolute; inset: 35px; border-radius: 50%; background: var(--yellow); }
+  .holds { position: absolute; right: calc(var(--edge) + 4px); bottom: max(26px, env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+  .holds button { width: 68px; height: 60px; padding: 0; border: 0; border-radius: 14px; background: var(--cream); font-weight: 800; }
+  .holds button:active { background: var(--yellow); }
+  .speed { display: none; }
+  .map { width: 104px; height: 104px; border-width: 4px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 112px); }
+  .prompt { bottom: calc(max(26px, env(safe-area-inset-bottom)) + 156px); }
+}
 @media (max-width: 620px) {
-  .brand span, .btn-tidy, .bugs em { display: none; }
+  .brand span, .btn-tidy, .btn-horn, .bugs em { display: none; }
   .brand { padding: 4px; }
   .tool { min-width: 40px; padding: 0 10px; }
   .toast { top: 40%; }
   .intro-card { padding: 20px 20px 18px; border-width: 8px; }
   .intro-card h1 { font-size: 30px; }
 }
-@media (max-width: 620px) {
-  .touch-ui .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 224px); height: 36px; }
-}
-@media (max-width: 359px) {
-  .btn-horn { display: none; }
-  .toolbar { gap: 4px; }
+@media (pointer: coarse) and (max-width: 620px) {
+  .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 224px); height: 36px; }
 }
 @media (max-height: 520px) {
   .has-webgl .intro { padding-top: 62px; padding-bottom: 12px; }
@@ -122,13 +119,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .keys-touch { margin: 6px 0 12px; }
   .start-btn { padding: 9px 20px 7px; }
   .places { columns: 2; width: 340px; }
-  .touch-ui .map { width: 92px; height: 92px; top: calc(max(14px, env(safe-area-inset-top)) + 108px); }
-  .touch-ui .stick { width: 112px; height: 112px; bottom: max(14px, env(safe-area-inset-bottom)); }
-  .touch-ui .stick i { inset: 28px; }
-  .touch-ui .holds { bottom: max(14px, env(safe-area-inset-bottom)); gap: 8px; }
-  .touch-ui .holds button { height: 52px; }
-  .touch-ui .prompt { bottom: 24px; }
-  .touch-ui .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 58px); }
+  .map { width: 92px; height: 92px; top: calc(max(14px, env(safe-area-inset-top)) + 108px); }
   .prompt { bottom: 24px; }
 }
 
