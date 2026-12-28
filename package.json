@@ -2,12 +2,13 @@
   "name": "sanju-antony-portfolio",
   "version": "1.0.0",
   "private": true,
-  "description": "Static portfolio site in five looks: light, dark, 3D, Drive and World. GitHub Pages serves the files as they are; npm is only needed to rebuild the 3D, Drive and World bundles.",
+  "description": "Static portfolio site in six looks: light, dark, 3D, Drive, World and Water. GitHub Pages serves the files as they are; npm is only needed to rebuild the 3D, Drive, World and Water bundles.",
   "scripts": {
     "build:3d": "esbuild 3d/src/scene.js --bundle --minify --format=iife --target=es2020 --outfile=3d/assets/js/scene.min.js",
     "build:drive": "esbuild drive/src/drive.js --bundle --minify --format=iife --target=es2020 --outfile=drive/assets/js/drive.min.js",
     "build:world": "esbuild world/src/world.js --bundle --minify --format=iife --target=es2022 --outfile=world/assets/js/world.min.js",
-    "build": "npm run build:3d && npm run build:drive && npm run build:world",
+    "build:water": "esbuild water/src/water.js --bundle --minify --format=iife --target=es2022 --outfile=water/assets/js/water.min.js",
+    "build": "npm run build:3d && npm run build:drive && npm run build:world && npm run build:water",
     "check": "node tools/check-site.mjs"
   },
   "devDependencies": {

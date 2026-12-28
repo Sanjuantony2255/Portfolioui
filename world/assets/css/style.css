@@ -73,10 +73,23 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .places button:hover { background: var(--yellow); }
 .places i { width: 20px; text-align: center; color: var(--green); }
 .places button:hover i { color: var(--ink); }
+/* Vehicle picker and auto play: end of the toolbar, or a second row where that would not fit */
+.ride { position: relative; display: flex; gap: 6px; }
+.places [aria-pressed="true"] { background: var(--ink); color: var(--yellow); }
+.places [aria-pressed="true"] i { color: var(--yellow); }
+@media (max-width: 860px) {
+  .ride { position: absolute; top: 54px; left: 44px; }
+  .ride .tool { height: 38px; padding: 0 10px; white-space: nowrap; }
+}
+/* Small phones: the vehicle button keeps its icon only, clear of the map */
+@media (max-width: 420px) {
+  .btn-vehicle { font-size: 0; gap: 0; }
+  .btn-vehicle i { font-size: 16px; }
+}
 .bugs { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 58px); right: var(--edge); height: 42px; padding: 0 14px; display: flex; align-items: center; background: var(--red); color: #fff; border-radius: 8px; font-variant-numeric: tabular-nums; white-space: pre; }
 .bugs b { margin-left: 4px; }
 .bugs em { font-style: normal; }
-.map { position: absolute; right: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); width: 180px; height: 180px; border: 5px solid var(--cream); border-radius: 50%; }
+.map { position: absolute; right: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); width: clamp(180px, 21vw, 270px); height: auto; aspect-ratio: 1; border: 5px solid var(--cream); border-radius: 50%; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .speed { position: absolute; left: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); padding: 4px 16px 2px; background: var(--ink); color: var(--cream); border-radius: 8px; }
 .speed b { display: inline-block; min-width: 1.6em; font-size: 30px; line-height: 1.25; color: var(--yellow); font-variant-numeric: tabular-nums; }
 .prompt { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(460px, calc(100vw - 32px)); padding: 11px 14px 10px 20px; background: var(--yellow); border: 0; border-radius: 8px; font-size: 19px; line-height: 1.2; text-align: left; transform: translate(-50%, 24px); opacity: 0; visibility: hidden; transition: transform .2s, opacity .2s, visibility .2s; }
@@ -122,7 +135,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .gear button { width: 34px; height: 34px; background: rgb(255 243 214 / .78); }
   .gear i { font-size: 14px; }
   .speed { display: none; }
-  .map { width: 104px; height: 104px; border-width: 4px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 112px); }
+  .map { width: 116px; height: 116px; border-width: 4px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 112px); }
   .prompt { bottom: calc(var(--low) + var(--b) * 2 + 16px); }
 }
 @media (max-width: 620px) {
@@ -134,7 +147,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .intro-card h1 { font-size: 30px; }
 }
 @media (pointer: coarse) and (max-width: 620px) {
-  .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 224px); height: 36px; }
+  .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 236px); height: 36px; }
 }
 @media (max-height: 520px) {
   .has-webgl .intro { padding-top: 62px; padding-bottom: 12px; }
@@ -169,6 +182,8 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .hud { --b: 52px; }
   .map { right: calc(var(--edge) + 128px); }
 }
+/* The map, enlarged by a click or tap */
+.hud .map.is-big { z-index: 3; inset: 50% auto auto 50%; width: min(88vw, 82dvh, 640px); height: auto; transform: translate(-50%, -50%); }
 
 /* ---- Panel ---- */
 .panel { width: min(620px, calc(100vw - 24px)); max-height: min(86dvh, 860px); padding: 0; background: var(--paper); color: var(--ink); border: 8px solid var(--yellow); border-radius: 8px; overflow: hidden; }
@@ -176,6 +191,8 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .panel-wide { width: min(820px, calc(100vw - 24px)); }
 .panel::backdrop { background: rgb(31 26 23 / .55); }
 .panel-body { padding: 28px; overflow-y: auto; overscroll-behavior: contain; }
+.auto-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 16px; background: var(--ink); color: var(--cream); font-weight: 800; }
+.auto-bar button { padding: 6px 14px 4px; background: var(--yellow); color: var(--ink); border: 0; border-radius: 5px; font-weight: 800; }
 .panel-close { position: absolute; z-index: 1; top: 10px; right: 10px; width: 42px; height: 42px; background: var(--ink); color: var(--yellow); border: 0; border-radius: 50%; }
 
 /* ---- Profile parts, in the panel and on the plain page ---- */

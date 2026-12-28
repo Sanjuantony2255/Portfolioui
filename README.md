@@ -1,12 +1,13 @@
 # Sanju Antony — Portfolio
 
-Static portfolio site (HTML, CSS, JavaScript) in five looks: light, dark, 3D, Drive and World. No build step is needed to deploy it.
+Static portfolio site (HTML, CSS, JavaScript) in six looks: light, dark, 3D, Drive, World and Water. No build step is needed to deploy it.
 
 - `index.html` — light theme (home page)
 - `night-mode/index.html` — dark theme
 - `3d/index.html` — 3D mode, built with [Three.js](https://threejs.org/)
 - `drive/index.html` — Drive mode: a Three.js 2025 Defender OCTA drives along a night road and stops at every part of the profile
 - `world/index.html` — World mode: drive an auto-rickshaw freely around an island, with physics
+- `water/index.html` — Water mode: a boat trip and fishing on the Kerala backwaters
 - `support.html`, `night-mode/support.html`, `3d/support.html` — Buy Me a Coffee support page with a "Back to Portfolio" button
 
 ## Deploy on GitHub Pages
@@ -19,14 +20,14 @@ All links are relative, so the site works from any repository name or custom dom
 
 GitHub Pages runs on Linux, where file names are case-sensitive: `Logo.PNG` and `logo.png` are different files there, even though Windows and macOS treat them as one. Two workflows run on every push to `main`:
 
-- **Check site** (`.github/workflows/check-site.yml`) rebuilds the 3D, Drive and World bundles and fails if a committed bundle is older than its source. It also fails if any page or stylesheet links to a local file that does not exist with the exact same letter case.
+- **Check site** (`.github/workflows/check-site.yml`) rebuilds the 3D, Drive, World and Water bundles and fails if a committed bundle is older than its source. It also fails if any page or stylesheet links to a local file that does not exist with the exact same letter case.
 - **Build Android APK (Flutter)** (`.github/workflows/build-apk.yml`) builds the Android app and attaches `sanju-antony-portfolio.apk` to the run (Actions → the run → Artifacts).
 
 ## Android app (Flutter)
 
 `flutter_app/` is a small Flutter app that shows the website full-screen in a WebView, laid out exactly like the phone view of the site:
 
-- The site is bundled inside the APK and served from the app's own `127.0.0.1` server, so all five modes (light, dark, 3D, Drive, World) work, including WebGL. Fonts and icons still load from their CDNs, so the app needs internet for those.
+- The site is bundled inside the APK and served from the app's own `127.0.0.1` server, so all six modes (light, dark, 3D, Drive, World, Water) work, including WebGL. Fonts and icons still load from their CDNs, so the app needs internet for those.
 - Other websites, email and phone links open in the phone's own apps. The resume PDFs open in the phone's PDF viewer.
 - The Android back button goes back through the site's pages, then closes the app. The page stays clear of the status bar, notch and gesture bar.
 
@@ -40,7 +41,7 @@ Run the same link check locally before pushing:
 node tools/check-site.mjs
 ```
 
-## Build tools (only for editing the 3D, Drive or World source)
+## Build tools (only for editing the 3D, Drive, World or Water source)
 
 The pages load committed bundles, so nothing has to be built to deploy. After editing `3d/src/scene.js`, `drive/src/drive.js` or `world/src/world.js`, rebuild from the repository root and commit the updated `.min.js` file:
 
@@ -49,7 +50,7 @@ npm install
 npm run build
 ```
 
-`npm run build:3d`, `npm run build:drive` and `npm run build:world` rebuild one bundle; `npm run check` runs the link check. `package.json` pins the exact Three.js, cannon-es and esbuild versions, so a local build matches the one the workflow makes. `.gitattributes` keeps LF line endings on every system for the same reason.
+`npm run build:3d`, `npm run build:drive`, `npm run build:world` and `npm run build:water` rebuild one bundle; `npm run check` runs the link check. `package.json` pins the exact Three.js, cannon-es and esbuild versions, so a local build matches the one the workflow makes. `.gitattributes` keeps LF line endings on every system for the same reason.
 
 ## Run locally
 
@@ -67,7 +68,7 @@ The 3D page draws a shape-shifting crystal, a star field that drifts as you scro
 - `3d/assets/js/scene.min.js` — the bundled copy the page loads
 - `3d/assets/js/main.js` — menu, filters, typing effect, certificate viewer
 
-After editing `3d/src/scene.js`, rebuild the bundle with `npm run build:3d` (see [Build tools](#build-tools-only-for-editing-the-3d-drive-or-world-source)).
+After editing `3d/src/scene.js`, rebuild the bundle with `npm run build:3d` (see [Build tools](#build-tools-only-for-editing-the-3d-drive-world-or-water-source)).
 
 Visitors who prefer reduced motion get a still scene, and browsers without WebGL get a CSS version of the page.
 
@@ -91,7 +92,7 @@ Files:
 - `drive/assets/js/drive.min.js` — the bundled copy the page loads
 - `drive/assets/css/style.css` — layout for desktop, tablet and phone
 
-After editing `drive/src/drive.js`, rebuild the bundle with `npm run build:drive` (see [Build tools](#build-tools-only-for-editing-the-3d-drive-or-world-source)).
+After editing `drive/src/drive.js`, rebuild the bundle with `npm run build:drive` (see [Build tools](#build-tools-only-for-editing-the-3d-drive-world-or-water-source)).
 
 Browsers without WebGL still get every card as a normal scrolling page.
 
@@ -102,6 +103,9 @@ The World page is a free-roam island. An auto-rickshaw with real physics ([canno
 - **Drive** with WASD or the arrow keys, Shift to boost, Space to brake, Enter to open, or hold the on-screen arrows. On phones the left and right arrows sit under one thumb, up and down (plus boost and brake) under the other.
 - **Places** jumps straight to any area, so nobody has to drive to reach the content. `world/index.html#projects` (or `#about`, `#experience`, `#education`, `#skills`, `#certificates`, `#playground`, `#contact`) starts there.
 - **Things to do:** crash into the name, knock down the skill crates, bowl, jump the ramp, score a goal, and find all 20 bugs.
+- **Vehicle** (or keys 1 to 6) swaps the rickshaw for a car, truck, bus, plane or helicopter. In the plane, hold Shift to take off and climb, Space to come down and land, W and S for speed. The helicopter lifts straight up and hovers when you let go. In the air the camera draws back to show the whole island (C follows closely, zooming in works too). On phones the Boost and Brake buttons become Climb and Down.
+- **Map:** click or tap it to enlarge it, and again to shrink it.
+- **Auto play** (P) tours the island by itself: it drives to each stop, opens it for a few seconds and moves on. **Stay here** keeps a panel open, and steering takes over at any time. The plane and helicopter fly over each area instead.
 - **Rickshaw buttons:** Lights on/off (L; they also come on with night), Indicator on/off (I; steering blinks that side by itself), Horn (H) and Inside (V), the camera in the driver's seat with a working meter.
 - **Other keys:** N night, C follow camera, M sound, R back on the wheels. Drag to turn the camera (or to look around inside), scroll or pinch to zoom.
 
@@ -109,9 +113,22 @@ Files:
 
 - `world/index.html` — the page, and the only copy of its text. Signs, crates and panels are built from the `#profile` part, so editing a project there updates the island too (up to 20 projects and 15 certificates fit the layout).
 - `world/src/world.js` — the source (scene, physics, controls)
+- `world/src/vehicles.js` — the car, truck, bus, plane and helicopter: how they look and drive
+- `world/src/autoplay.js` — the self-driving tour
 - `world/assets/js/world.min.js` — the bundled copy the page loads; rebuild with `npm run build:world`
 - `world/assets/fonts` — Baloo Chettan 2, under the SIL Open Font License
 
 Browsers without WebGL get the profile as a normal page. Opened straight from disk (`file://`), the island works but signs show titles without pictures, because browsers block reading local images; use a local server to see them.
 
 # sanjuantony
+
+## Water mode
+
+The Water page is a backwater to sail around, with the profile on islands and floating boards. Mooring in a ring of buoys and pressing Enter opens that part.
+
+- **Sail** with WASD or the arrow keys, Shift for full speed, Space to stop. **Boat** (keys 1 to 4) swaps between a country boat, speedboat, water scooter and houseboat.
+- **Fish** (F) picks up the rod. Hold Space to aim and let go to cast; when the float dips, press, then hold to reel and ease off when the bar turns red. Every fish opens a project, skill, certificate or part of the profile. **Catch book** (B) lists and opens everything, caught or not.
+- **Auto play** (P) tours the boards by itself, or fishes by itself while the rod is out. Steering takes over.
+- **Other keys:** N night, C follow the boat, M sound, H horn, R back to the start.
+
+`water/src` holds the source: `water.js` (page), `sea.js` (scenery), `boats.js`, `fishing.js`, `ui.js` and `kit.js`. It also uses `world/src/autoplay.js`, and the page uses World mode's stylesheet and fonts. Rebuild with `npm run build:water`. The text lives in `water/index.html` (`#profile`), a copy of the one in `world/index.html`: change a project in both.

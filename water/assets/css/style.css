@@ -1,0 +1,61 @@
+/* Water page: what differs from World mode (../world/assets/css/style.css) */
+body { background: #cfe6d6; }
+.intro-card { background: #0f5d68; }
+.keys span { color: #d3ebe6; }
+
+/* Fishing swaps the sailing controls for the rod and the catch book */
+html:not(.is-fishing) :is(.rod, .btn-book), .is-fishing :is(.holds, .gear, .prompt, .speed) { display: none; }
+.btn-book { position: absolute; right: var(--edge); top: calc(max(14px, env(safe-area-inset-top)) + 106px); }
+.book-count { color: var(--green); font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) {
+  .ride { position: absolute; top: 54px; left: 0; }
+  .ride .tool { height: 38px; padding: 0 10px; white-space: nowrap; }
+}
+@media (max-width: 1000px) and (pointer: coarse), (max-width: 760px) { .btn-book { left: var(--edge); right: auto; top: calc(max(14px, env(safe-area-inset-top)) + 156px); height: 38px; } .hud .gear { top: calc(max(14px, env(safe-area-inset-top)) + 156px); } }
+@media (max-width: 420px) { .ride .tool { padding: 0 8px; gap: 6px; } }
+@media (max-height: 520px) and (pointer: coarse) { .hud .gear { top: auto; } }
+
+/* ---- Fishing: the rod button, its hint and the line meter ---- */
+.rod { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 8px; width: 270px; transform: translateX(-50%); }
+.rod-hint { padding: 5px 14px 3px; background: var(--ink); color: var(--cream); border-radius: 8px; font-weight: 800; text-align: center; line-height: 1.3; }
+.rod-hint:empty { display: none; }
+.rod-bar { width: 100%; height: 18px; padding: 4px; background: var(--ink); border-radius: 9px; visibility: hidden; }
+.rod-bar.is-on { visibility: visible; }
+.rod-bar i { display: block; height: 100%; width: 100%; border-radius: 5px; background: var(--yellow); transform: scaleX(0); transform-origin: left; }
+.rod-bar[data-zone="good"] i { background: #3fc98a; }
+.rod-bar[data-zone="high"] i { background: #ff5a3c; }
+.rod-btn { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; padding: 12px 18px 10px; background: var(--yellow); border: 0; border-radius: 10px; font-size: 21px; font-weight: 800; line-height: 1.2; }
+.rod-btn:hover { background: #ffd45c; }
+.rod-btn kbd { background: var(--ink); color: var(--yellow); }
+.rod-btn.is-bite { background: var(--red); color: #fff; }
+.hud .rod-btn { touch-action: none; }
+
+/* What you caught, above the panel's own text */
+.catch-head { display: flex; align-items: center; gap: 12px; margin: 0 48px 18px 0; font-weight: 800; line-height: 1.25; }
+.catch-head i { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: #0f5d68; color: var(--yellow); font-size: 20px; }
+.catch-head small { display: block; color: var(--soft); font-size: 15px; font-weight: 500; }
+.skill-catch { display: grid; justify-items: center; gap: 12px; padding: 10px 0 6px; text-align: center; }
+.skill-catch img { width: 120px; height: 120px; object-fit: contain; }
+
+/* Catch book */
+.book h2 { margin: 0 48px 6px 0; font-size: 32px; }
+.book h3 { margin: 20px 0 8px; font-size: 20px; }
+.book ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.book button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 7px 12px 5px; background: #f2e6c8; border: 0; border-radius: 6px; text-align: left; line-height: 1.2; }
+.book button:hover { background: var(--yellow); }
+.book button i { flex: none; width: 18px; text-align: center; color: #b9a77d; }
+.book .is-caught { font-weight: 800; }
+.book .is-caught i { color: var(--green); }
+
+@media (pointer: coarse) {
+  /* The rod sits under the left thumb, the arrows under the right one */
+  .rod { left: var(--edge); bottom: var(--low); width: calc(var(--b) * 2); transform: none; justify-items: stretch; }
+  .rod-btn { height: calc(var(--b) * 2 + 8px); padding: 0; border-radius: 20px; font-size: 24px; }
+  .rod-btn kbd { display: none; }
+  .rod-hint { width: max-content; max-width: calc(100vw - 2 * var(--edge)); }
+}
+/* Small phones: the map sits below the second row of buttons */
+@media (pointer: coarse) and (max-width: 420px) {
+  .hud .map:not(.is-big) { top: calc(max(14px, env(safe-area-inset-top)) + 158px); }
+  .hud .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 284px); }
+}

@@ -13,6 +13,7 @@
  *     of it in a <dialog>. Without WebGL the page is simply that content (html.no-webgl).
  *   - Cameras: from above, following (C), and from the driver's seat (V, see seatCamera).
  *   - Everything 3D is drawn in code: there are no model files to load.
+ *   - vehicles.js: the car, truck, bus, plane and helicopter you can swap to. autoplay.js: the self-driving tour.
  */
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
@@ -20,6 +21,8 @@ import { Font } from 'three/examples/jsm/loaders/FontLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import LETTERS from './letters.json';
+import { VEHICLES, buildVehicle } from './vehicles.js';
+import { makeAutoplay } from './autoplay.js';
 
 const root = document.documentElement;
 const $ = (s, r = document) => r.querySelector(s);
@@ -99,7 +102,7 @@ async function start() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#bfe3e6');
   scene.fog = new THREE.Fog('#bfe3e6', 75, 190);
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 400);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.5, 1000);
 
   const hemi = new THREE.HemisphereLight('#e9f6ff', '#a98a55', 1.7);
   const sun = new THREE.DirectionalLight('#fff0cf', 2.6);
@@ -320,8 +323,8 @@ async function start() {
     return best;
   }
 
-  const pads = []; // {x, z, r, label, run}
-  const addPad = (x, z, label, run, r = 3) => pads.push({ x, z, r, label, run });
+  const pads = []; // {x, z, r, label, run, kind}: auto play visits the ones with a kind
+  const addPad = (x, z, label, run, r = 3, kind = null) => pads.push({ x, z, r, label, run, kind });
 
   /* ---------------- Ground ---------------- */
   const groundPx = LOW ? 2048 : 4096;
@@ -471,7 +474,7 @@ async function start() {
     uFog: { value: scene.fog.color }, uNear: { value: scene.fog.near }, uFar: { value: scene.fog.far },
   };
   const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2),
+    new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       uniforms: waterU,
       vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; vec4 v=viewMatrix*w; vD=-v.z; gl_Position=projectionMatrix*v; }',
@@ -784,7 +787,7 @@ async function start() {
     panel(h, t, 2.7, 2.7, 0, 2.05, 3.5);
     lazyArt.push({ x: 0, z: -47, go: () => loadImage($('#about').dataset.portrait).then((i) => { draw(i); t.needsUpdate = true; }).catch(() => {}) });
     signPost(-9.6, -38.5, 'About', 3.6, 1.5, { bg: C.green, y: 0.8 });
-    addPad(0, -36, 'About me', openSection('about'), 3.4);
+    addPad(0, -36, 'About me', openSection('about'), 3.4, 'about');
   }
 
   function buildExperience() {
@@ -818,7 +821,7 @@ async function start() {
       grp.add(face);
       scene.add(grp);
       staticBox(x, 2.4, z, w, 4.8, 0.9);
-      addPad(x, -46, j.org, openSection('experience'));
+      addPad(x, -46, j.org, openSection('experience'), 3, 'experience');
     });
   }
 
@@ -838,7 +841,7 @@ async function start() {
       panel(b, signTexture(t, 4.6, 2.1, { bg: C.blue, sub }), 4.6, 2.1, 0, 4.6, 3.35);
       scene.add(b);
       staticBox(x, 3.5, -55, 15, 7, 6.2);
-      addPad(x, -46, `${t}, ${sub}`, openSection('education'));
+      addPad(x, -46, `${t}, ${sub}`, openSection('education'), 3, 'education');
     });
   }
 
@@ -847,7 +850,7 @@ async function start() {
     projects.forEach((p, i) => {
       const x = PROJ_X[i % 5], z = PROJ_Z[Math.floor(i / 5)];
       hoarding(x, z, p.title, p.img, { contain: p.contain, accent: p.qa ? C.red : C.green });
-      addPad(x, z + 4.6, p.title, () => openProject(p));
+      addPad(x, z + 4.6, p.title, () => openProject(p), 3, 'projects');
     });
   }
 
@@ -856,7 +859,7 @@ async function start() {
     certs.forEach((c, i) => {
       const x = CERT_X[4 - (i % 5)], z = CERT_Z[Math.floor(i / 5)];
       hoarding(x, z, c.title, c.img, { w: 6, contain: true, accent: C.blue });
-      addPad(x, z + 4.6, c.title, () => openCert(c), 2.7);
+      addPad(x, z + 4.6, c.title, () => openCert(c), 2.7, 'certificates');
     });
   }
 
@@ -889,7 +892,7 @@ async function start() {
       }
     });
     signPost(24, 36, 'Skills', 4, 1.6, { bg: C.red, sub: 'Knock them down', y: 0.8 });
-    addPad(14, 41, 'Skills & tools', openSection('skills'));
+    addPad(14, 41, 'Skills & tools', openSection('skills'), 3, 'skills');
   }
 
   let ball, football, pins;
@@ -969,7 +972,7 @@ async function start() {
         if (!href) openPanel($('#contact'));
         else if (href.startsWith('mailto:')) window.location.href = href;
         else window.open(href, '_blank', 'noopener');
-      }, 2.8);
+      }, 2.8, href ? null : 'contact');
     });
     // Houseboat on the backwater
     const b = new THREE.Group();
@@ -1223,6 +1226,11 @@ async function start() {
   beam.target.position.set(-12, -1.2, 0);
   car.add(beam, beam.target);
 
+  /* The vehicle in use. The rickshaw above is the first; the others are built when picked */
+  const fleet = { rickshaw: { spec: VEHICLES.rickshaw, group: model, hide: driverParts, glass: screenGlass, eye: new THREE.Vector3(0, 1.5, -0.2) } };
+  let craft = fleet.rickshaw;
+  const sky = { on: false, v: 0, up: 0, a: 0, turn: 0, far: false, wide: 0 }; // the plane while it is in the air
+
   /* Dust puffs behind the wheels */
   const DUST = 46;
   const dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshLambertMaterial({ color: '#d98a5f', transparent: true, opacity: 0.6 }), DUST);
@@ -1268,10 +1276,11 @@ async function start() {
     chassis.interpolatedQuaternion.copy(chassis.quaternion);
     steer = 0;
     flipT = 0;
+    sky.on = false;
   }
   /* Put the rickshaw back on its wheels where it is */
   function recover() {
-    const p = chassis.position;
+    const p = sky.on ? tour.nearRoad(chassis.position) : chassis.position;
     const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0));
     place(p.x, p.z, Math.atan2(-f.x, -f.z));
   }
@@ -1285,6 +1294,7 @@ async function start() {
     const p = PLACES[name];
     if (!p) return;
     place(...p);
+    tour.jump(name);
     snapCamera();
     puffT = 0;
     for (let i = 0; i < 10; i++) puff(p[0], 0.4, p[1], 1.3, 5);
@@ -1314,6 +1324,8 @@ async function start() {
     else if (e.code === 'KeyL') setLights(!lights);
     else if (e.code === 'KeyI') toggleIndicators();
     else if (e.code === 'KeyM') toggleSound();
+    else if (e.code === 'KeyP') setAuto(!tour.on);
+    else if (/^Digit[1-6]$/.test(e.code)) setCraft(Object.keys(VEHICLES)[e.code.slice(5) - 1]);
   });
   window.addEventListener('keyup', (e) => { if (keysDown.delete(e.code)) syncInput(); });
 
@@ -1323,6 +1335,7 @@ async function start() {
   const held = new Map(); // pointerId -> button
   const holdButtons = $$('[data-hold]');
   function syncInput() {
+    if (tour.on && (keysDown.size || held.size)) setAuto(false); // the visitor takes the wheel
     for (const k of Object.keys(input)) input[k] = 0;
     for (const c of keysDown) input[KEYS[c]] = 1;
     for (const b of held.values()) input[b.dataset.hold] = 1;
@@ -1445,13 +1458,16 @@ async function start() {
     chase = !chase;
     press('.btn-cam', chase);
   }
+  function seat(c, on) {
+    for (const p of c.hide) p.visible = !on;
+    if (c.glass) c.glass.material.opacity = on ? 0.07 : 0.35;
+  }
   function toggleInside() {
     inside = !inside;
     if (inside && chase) { chase = false; press('.btn-cam', false); }
     press('.btn-inside', inside);
     lookYaw = 0;
-    for (const p of driverParts) p.visible = !inside;
-    screenGlass.material.opacity = inside ? 0.07 : 0.35;
+    seat(craft, inside);
     camera.up.set(0, 1, 0);
     setLens();
     snapCamera();
@@ -1465,7 +1481,7 @@ async function start() {
   $('.btn-reset').addEventListener('click', () => { recover(); });
   $('.btn-tidy').addEventListener('click', () => { movers.forEach(putBack); strike = 0; toast('Everything is back in place.'); });
   const placesBtn = $('.btn-places'), placesList = $('.places');
-  const showPlaces = (on) => { placesList.hidden = !on; placesBtn.setAttribute('aria-expanded', String(on)); };
+  const showPlaces = (on) => { if (on) showVehicles(false); placesList.hidden = !on; placesBtn.setAttribute('aria-expanded', String(on)); };
   placesBtn.addEventListener('click', () => showPlaces(placesList.hidden));
   placesList.addEventListener('click', (e) => {
     const b = e.target.closest('[data-place]');
@@ -1475,6 +1491,97 @@ async function start() {
     b.blur();
   });
   window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !placesList.hidden) { showPlaces(false); placesBtn.focus(); } });
+
+  /* Vehicle picker */
+  const vehicleBtn = $('.btn-vehicle'), vehicleList = $('#vehicles');
+  const showVehicles = (on) => { if (on) showPlaces(false); vehicleList.hidden = !on; vehicleBtn.setAttribute('aria-expanded', String(on)); };
+  vehicleBtn.addEventListener('click', () => showVehicles(vehicleList.hidden));
+  vehicleList.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-vehicle]');
+    if (!b) return;
+    setCraft(b.dataset.vehicle);
+    showVehicles(false);
+    b.blur();
+  });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !vehicleList.hidden) { showVehicles(false); vehicleBtn.focus(); } });
+  function setCraft(kind) {
+    const next = fleet[kind] ??= { spec: VEHICLES[kind], ...buildVehicle(kind, { C, mat, box, cyl, signTexture, headMat, tailMat, indicators, indicatorGlow, meterTex }) };
+    if (next === craft) return;
+    const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0)), aloft = sky.on;
+    const at = aloft ? tour.nearRoad(chassis.position) : { x: chassis.position.x, z: chassis.position.z };
+    seat(craft, false);
+    craft.group.visible = false;
+    craft = next;
+    if (!craft.group.parent) car.add(craft.group);
+    craft.group.visible = true;
+    seat(craft, inside);
+    // Same physics body, new shape, weight and wheels
+    const s = craft.spec;
+    while (chassis.shapes.length) chassis.removeShape(chassis.shapes[0]);
+    chassis.quaternion.set(0, 0, 0, 1);
+    chassis.mass = s.mass;
+    for (const [hx, hy, hz, x, y] of s.boxes) chassis.addShape(new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), new CANNON.Vec3(x, y, 0));
+    vehicle.wheelInfos.forEach((w, i) => { w.radius = s.r; w.chassisConnectionPointLocal.set(s.wheels[i][0], s.r - 0.5, s.wheels[i][1]); });
+    beam.position.x = -s.nose;
+    place(at.x, at.z, Math.atan2(-f.x, -f.z));
+    if (aloft) snapCamera();
+    for (let i = 0; i < 8; i++) puff(at.x, 0.4, at.z, 1.3, 5);
+    for (const b of $$('[data-vehicle]')) b.setAttribute('aria-pressed', String(b.dataset.vehicle === kind));
+    $('i', vehicleBtn).className = $(`[data-vehicle="${kind}"] i`).className;
+    const reset = `Put the ${s.name} back on its wheels`;
+    $('.btn-reset').title = `${reset} (R)`;
+    $('.btn-reset').setAttribute('aria-label', reset);
+    $('[data-hold="boost"]').textContent = s.flies ? 'Climb' : 'Boost';
+    $('[data-hold="brake"]').textContent = s.flies ? 'Down' : 'Brake';
+    if (s.hovers && !tour.on) toast(coarse ? 'Hold Climb to lift off, Down to land.' : 'Hold Shift to lift off and climb, Space to come down.');
+    else if (s.flies && !tour.on) toast(coarse ? 'Hold Climb to take off, Down to land.' : 'Hold Shift to take off and climb, Space to come down.');
+  }
+
+  /* Auto play */
+  const autoBar = $('.auto-bar');
+  const tour = makeAutoplay({
+    // The painted roads, except where the name and two signs stand on them: there the tour goes
+    // around. The rest are short links that let it turn round at the dead ends.
+    roads: [...roads.filter((r, i) => ![0, 2, 7].includes(i)), ...[
+      [[0, 58], [0, 6.6]],
+      [[0, -23], [0, -34]],
+      [[12, 6.6], [19, 3], [21, -4], [21, -14], [17.5, -19], [13, -21.6], [9.3, -21.9], [4, -24], [0, -27]],
+      [[17.5, -19], [21, -20.6], [27, -21.4]],
+      [[0, -30], [-4, -32.4], [-9, -33], [-14, -35.5], [-17, -40], [-20, -45], [-26, -46], [-60, -46]],
+      [[0, -34], [-4, -32.4]],
+      [[0, -34], [3, -36], [6.2, -37]],
+      [[27, 6.6], [27, -21.4]],
+      [[36, 20.6], [27, 20.6], [23, 19], [20.5, 14.5], [19, 10], [16, 6.6]],
+      [[80, -21.4], [85.5, -20.5], [87, -17], [87, -11.5], [85.5, -8.3], [80, -7.4]],
+      [[80, -7.4], [85.5, -6.5], [87, -3], [87, 2.5], [85.5, 5.7], [80, 6.6]],
+      [[80, 6.6], [85.5, 7.5], [87, 11], [87, 16.5], [85.5, 19.7], [80, 20.6]],
+      [[-64, 33.6], [-67, 35], [-67.8, 38], [-67.8, 43], [-66.6, 45.6], [-64, 46.6]],
+      [[-56, 59.6], [-60, 58.8], [-62.5, 56], [-63.8, 50], [-64, 46.6]],
+      [[14, 41], [14, 50.6]],
+    ].map((r) => r.map(([x, z]) => ({ x, z })))],
+    pads, input, toast, place,
+    state: () => {
+      const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0)), w = craft.spec.wheels;
+      return { x: chassis.position.x, y: chassis.position.y, z: chassis.position.z, a: Math.atan2(-f.x, -f.z), speed, base: w[2][0] - w[0][0], flies: !!craft.spec.flies, hovers: !!craft.spec.hovers, flying: sky.on };
+    },
+    open: (p) => p.run(),
+    openSection: (id) => openPanel($(`#${id}`)),
+    isOpen: () => paused,
+    close: () => dlg.close(),
+    text: () => dlgBody.textContent.trim(),
+    bar: (t, held) => { autoBar.hidden = !t; if ($('span', autoBar).textContent !== t) $('span', autoBar).textContent = t; $('button', autoBar).hidden = !!held; },
+    runway: () => { place(0, 9); snapCamera(); },
+  });
+  for (const t of ['pointerdown', 'wheel', 'keydown']) dlg.addEventListener(t, () => tour.hold(), { passive: true });
+  function setAuto(on) {
+    if (tour.on === on) return;
+    if (on) tour.start(); else tour.stop();
+    press('.btn-auto', on);
+    $('.btn-auto i').className = `fas ${on ? 'fa-pause' : 'fa-play'}`;
+    toast(on ? 'Auto play is on. Steer any time to take over.' : 'Auto play is off. You have the wheel.');
+  }
+  $('.btn-auto').addEventListener('click', () => setAuto(!tour.on));
+
   // Mouse clicks should not leave a button focused, or Space and Enter would press it again
   $$('.hud button').forEach((b) => b.addEventListener('click', (e) => { if (e.detail) b.blur(); }));
 
@@ -1504,6 +1611,8 @@ async function start() {
     }
     return c;
   })();
+  // Click or tap the map to see it large, and again to put it back
+  map.addEventListener('click', () => map.classList.toggle('is-big'));
   function drawMap(heading) {
     const m = map.width;
     mapG.drawImage(mapBase, 0, 0);
@@ -1583,7 +1692,7 @@ async function start() {
     o.stop(t + len);
   }
   function horn() {
-    for (const [at, len] of [[0, 0.13], [0.19, 0.24]]) { beep(392, at, len); beep(494, at, len); }
+    for (const [at, len] of [[0, 0.13], [0.19, 0.24]]) { beep(392 * craft.spec.horn, at, len); beep(494 * craft.spec.horn, at, len); }
   }
   function toggleSound() {
     soundOn = !soundOn;
@@ -1613,26 +1722,79 @@ async function start() {
     const vf = chassis.velocity.dot(f);
     let gas = input.up - input.down, turn = input.left - input.right;
     if (!playing || paused) gas = turn = 0;
+    const s = craft.spec, k = s.mass / 160;
+    if (s.flies) {
+      if (sky.on) { fly(dt, gas, turn); return; }
+      if (s.hovers) {
+        if (playing && !paused && !input.brake && (input.boost || gas > 0)) { Object.assign(sky, { on: true, v: 0, up: 3, a: Math.atan2(-f.x, -f.z), turn: 0 }); fly(dt, gas, turn); return; }
+        gas = turn = 0;
+      }
+      if (input.boost && playing && !paused) gas = 1;
+    }
     const boost = input.boost && gas > 0;
-    const top = boost ? 25 : 15.5;
+    if (s.flies && boost && vf > 8.5) { Object.assign(sky, { on: true, v: vf, up: 3, a: Math.atan2(-f.x, -f.z), turn: 0 }); fly(dt, gas, turn); return; }
+    const top = boost ? s.boostTop : s.top;
     let force = 0, brake = 0;
     if (gas > 0) { if (vf < -1) brake = 9; else force = gas * (boost ? 1150 : 760) * clamp((top - vf) / 5, 0, 1); }
     else if (gas < 0) { if (vf > 1.2) brake = 9; else force = gas * 520 * clamp((7 + vf) / 3, 0, 1); }
     else brake = paused ? 12 : 1.6;
-    if (input.brake) { force = 0; brake = 16; }
-    for (const i of [2, 3]) vehicle.applyEngineForce(-force, i);
-    for (let i = 0; i < 4; i++) vehicle.setBrake(brake, i);
+    if (s.hovers) brake = 16;
+    if (input.brake) { force = 0; brake = 16 * input.brake; }
+    for (const i of [2, 3]) vehicle.applyEngineForce(-force * k * s.pull, i);
+    for (let i = 0; i < 4; i++) vehicle.setBrake(brake * k, i);
     const maxSteer = lerp(0.6, 0.2, clamp(Math.abs(vf) / 20, 0, 1));
     steer = damp(steer, turn * maxSteer, 9, dt);
     vehicle.setSteeringValue(steer, 0);
     vehicle.setSteeringValue(steer, 1);
+    // Skids do not roll: once down and slow, it stays put
+    if (s.hovers && Math.abs(vf) < 1.5 && vehicle.wheelInfos.every((w) => w.isInContact)) { chassis.velocity.x = chassis.velocity.z = 0; chassis.angularVelocity.setZero(); speed = 0; return; }
     speed = vf;
   }
+
+  /* The plane in the air. Forgiving on purpose: it holds its height by itself, Shift climbs, Space comes
+     down and lands, W and S set the speed, and it climbs over whatever it bumps into. */
+  const tilt = new THREE.Euler(0, 0, 0, 'YZX');
+  function fly(dt, gas, turn) {
+    if (paused) return;
+    const p = chassis.position, v = chassis.velocity;
+    const got = -v.x * Math.sin(sky.a) - v.z * Math.cos(sky.a);
+    if (got < sky.v - 5) { sky.v = Math.max(craft.spec.hovers ? 0 : 5, got); sky.up = 8; }
+    const down = vehicle.wheelInfos.filter((w) => w.isInContact).length;
+    if (down > 1 && sky.up <= 0) { sky.on = false; return; }
+    const far = Math.hypot(p.x, p.z) > 122;
+    if (far) {
+      const home = Math.atan2(p.x, p.z) - sky.a;
+      turn = Math.sin(home) > 0 ? 1 : -1;
+      if (Math.cos(home) > 0.9) turn = 0;
+      if (craft.spec.hovers) gas = Math.cos(home) > 0 ? 1 : 0;
+      if (!sky.far && !tour.on) toast('Turning back to the island.');
+    }
+    sky.far = far;
+    const hovers = craft.spec.hovers;
+    sky.v = damp(sky.v, hovers ? (gas > 0 ? 20 : gas < 0 ? -7 : 0) : gas > 0 ? 24 : gas < 0 ? 9 : 16, 1.2, dt);
+    let up = input.boost ? 7 : input.brake ? -7 : 0;
+    if (hovers && !up && gas && p.y < 4) up = 4; // clear of the ground before setting off
+    if (!playing) up = 0;
+    if (up > 0) up *= clamp((28 - p.y) / 4, 0, 1);
+    if (up < 0) up = Math.max(up, -(p.y - 0.7) * 0.8 - 0.8); // flare before the wheels touch
+    sky.up = damp(sky.up, up, 3, dt);
+    if (Math.abs(sky.up) < 0.02 && !up) sky.up = 0;
+    sky.turn = damp(sky.turn, turn * 1.15, 4, dt);
+    sky.a += sky.turn * dt;
+    v.set(-Math.sin(sky.a) * sky.v, sky.up, -Math.cos(sky.a) * sky.v);
+    chassis.angularVelocity.setZero();
+    q3.setFromEuler(tilt.set(sky.turn * 0.55, sky.a - Math.PI / 2, hovers ? sky.v * 0.012 : -Math.atan2(sky.up, sky.v) * 0.75));
+    chassis.quaternion.set(q3.x, q3.y, q3.z, q3.w);
+    for (let i = 0; i < 4; i++) { vehicle.applyEngineForce(0, i); vehicle.setBrake(0, i); }
+    steer = sky.turn * 0.4;
+    speed = sky.v;
+  }
+  world.addEventListener('preStep', () => { if (sky.on) chassis.force.y += chassis.mass * 18; }); // wings carry the weight
 
   function rules(dt) {
     const p = chassis.position;
     // Into the water
-    if (Math.hypot(p.x, p.z) > shoreR(Math.atan2(p.z, p.x)) + 1.5 || p.y < -5 || p.y > 60 || Number.isNaN(p.x)) {
+    if ((Math.hypot(p.x, p.z) > shoreR(Math.atan2(p.z, p.x)) + 1.5 && !(sky.on && p.y > 1.6)) || p.y < -5 || p.y > 60 || Number.isNaN(p.x)) {
       thud(1, 1400);
       place(SPAWN.x, SPAWN.z);
       snapCamera();
@@ -1644,7 +1806,7 @@ async function start() {
     if (flipT > 1.8) recover();
     // Beached on something: hop off it
     const wheelsDown = vehicle.wheelInfos.filter((w) => w.isInContact).length;
-    stuckT = wheelsDown < 3 && Math.abs(speed) < 1.5 && (input.up || input.down) ? stuckT + dt : 0;
+    stuckT = !sky.on && wheelsDown < 3 && Math.abs(speed) < 1.5 && (input.up || input.down) ? stuckT + dt : 0;
     if (stuckT > 0.7) {
       stuckT = 0;
       const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0));
@@ -1653,7 +1815,8 @@ async function start() {
     }
     // Air time
     const grounded = wheelsDown > 0;
-    if (!grounded) air += dt;
+    if (sky.on) air = 0;
+    else if (!grounded) air += dt;
     else {
       if (air > 0.75 && playing && up.y > 0.4) toast(`Air time: ${air.toFixed(1)} s`);
       air = 0;
@@ -1661,7 +1824,7 @@ async function start() {
     if (!playing) return;
     // Pads
     let near = null;
-    for (const q of pads) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r) near = q;
+    if (!sky.on) for (const q of pads) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r) near = q;
     if (near !== pad) {
       pad = near;
       prompt.classList.toggle('is-on', !!pad);
@@ -1701,6 +1864,25 @@ async function start() {
     }
   }
 
+  const airView = () => (sky.on && playing && !chase && !inside ? THREE.MathUtils.smoothstep(car.position.y, 3, 12) : 0);
+  /* What the far view needs: haze further off, shadows over the whole island, and an aircraft big enough to follow */
+  let farSun = false;
+  function farView(dt) {
+    sky.wide = inside ? 0 : damp(sky.wide, airView(), 5, dt);
+    if (sky.wide < 0.001) sky.wide = 0;
+    const out = sky.wide ? Math.max(0, camera.position.distanceTo(camAt) - 40) : 0;
+    scene.fog.near = waterU.uNear.value = 75 + out * 1.1;
+    scene.fog.far = waterU.uFar.value = 190 + out * 1.9;
+    craft.group.scale.setScalar(1 + sky.wide * clamp(out / 75, 0, 3.4));
+    if (farSun !== sky.wide > 0.5) {
+      farSun = !farSun;
+      const r = farSun ? 112 : S;
+      Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, far: farSun ? 330 : 120 });
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+    if (farSun) { sun.target.position.set(0, 0, 0); sun.position.set(-72, 138, 42); }
+  }
+
   function cameraGoal(pos, at) {
     const p = car.position;
     const tall = clamp(1.35 - camera.aspect * 0.35, 0.9, 1.35);
@@ -1714,7 +1896,18 @@ async function start() {
     const d = (playing ? 37 : 46) * zoom * tall, el = playing ? 0.68 : 0.5;
     const az = playing || reduceMotion ? azimuth : azimuth + Math.sin(performance.now() * 0.00012) * 0.35;
     at.set(p.x - (playing || camera.aspect < 1 ? 0 : 8), 0.8, p.z - (playing ? 5 : 11));
+    if (sky.on) at.y += Math.max(0, p.y - 1.1);
     if (playing) at.addScaledVector(v3.set(chassis.velocity.x, 0, chassis.velocity.z), 0.16);
+    // In the air: draw back until the whole island is in the picture. Zooming in goes back to the aircraft.
+    const w = airView();
+    if (w > 0) {
+      const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const wide = Math.max(265 * 0.344 / half, 118 / (half * camera.aspect)) * zoom, e = lerp(el, 0.95, w), dd = lerp(d, wide, w);
+      const c = w * clamp((zoom - 0.6) / 0.35, 0, 1);
+      at.lerp(v3.set(camera.aspect > 1 ? 10 : 0, 0, camera.aspect > 1 ? 2 : 8), c);
+      pos.set(at.x + Math.sin(az) * Math.cos(e) * dd, at.y + Math.sin(e) * dd, at.z + Math.cos(az) * Math.cos(e) * dd);
+      return;
+    }
     pos.set(at.x + Math.sin(az) * Math.cos(el) * d, at.y + Math.sin(el) * d, at.z + Math.cos(az) * Math.cos(el) * d);
   }
   const gp = new THREE.Vector3(), ga = new THREE.Vector3();
@@ -1781,18 +1974,20 @@ async function start() {
       blinkOn = on;
       if (indicating && playing && !paused) beep(on ? 1500 : 1150, 0, 0.035, 'triangle', 0.05);
     }
-    const lit = [input.left && !input.right, input.right && !input.left].map((turning) => on && playing && (indicating || !!turning));
+    const left = input.left > 0.4, right = input.right > 0.4; // small corrections by auto play do not count
+    const lit = [left && !right, right && !left].map((turning) => on && playing && (indicating || !!turning));
     indicators.forEach((ind, i) => {
       ind.m.emissiveIntensity = lit[i] ? 2.2 : 0;
       for (const g of ind.glows) { g.visible = lit[i]; g.material.opacity = lit[i] ? 0.95 : 0; }
     });
     steerBar.rotation.y = steer * 0.6;
+    if (craft.turn) craft.turn.rotation.z = steer * 2.2;
     if (inside) drawMeter(lit[0], lit[1]);
   }
 
   /* Driver's seat: the eye rides on the rickshaw, so it leans and bounces with it */
-  const EYE = new THREE.Vector3(0, 1.5, -0.2);
   function seatCamera(dt) {
+    const EYE = craft.eye, model = craft.group;
     if (!touches.size && Math.abs(speed) > 2) lookYaw = damp(lookYaw, 0, 1.6, dt); // eyes back on the road
     model.updateWorldMatrix(true, false);
     camera.position.copy(EYE).applyMatrix4(model.matrixWorld);
@@ -1803,6 +1998,7 @@ async function start() {
 
   let wheelSpin = 0, frame = 0, artT = 0;
   function update(dt) {
+    if (playing) tour.step(dt);
     driveStep(dt);
     if (!paused) world.step(1 / 60, dt, 4);
     const usePos = chassis.interpolatedPosition;
@@ -1813,12 +2009,27 @@ async function start() {
       m.mesh.position.copy(m.body.interpolatedPosition);
       m.mesh.quaternion.copy(m.body.interpolatedQuaternion);
     }
-    wheelSpin -= (speed / wheelR) * dt;
+    wheelSpin -= (speed / craft.spec.r) * dt;
     const susp = (i) => vehicle.wheelInfos[i].suspensionLength || 0.3;
     for (const s of spin) {
       const y = 0.42 - 0.08 - (s.front ? (susp(0) + susp(1)) / 2 : susp(s.i));
       if (s.front) { frontFork.position.set(0, y, -1.02); frontFork.rotation.y = steer; } else { s.o.position.y = y; s.o.position.z = 0.95; }
       s.o.rotation.x = wheelSpin;
+    }
+    for (const w of craft.wheels || []) {
+      w.hub.position.y = craft.spec.r + 0.24 - w.on.reduce((t, i) => t + susp(i), 0) / w.on.length;
+      if (w.front) w.hub.rotation.y = steer;
+      w.spin.rotation.x = wheelSpin;
+    }
+    if (craft.prop) {
+      craft.prop.rotation.z -= (playing && !paused ? 14 + Math.abs(speed) : 0) * dt;
+      craft.disc.material.opacity = clamp(Math.abs(speed) / 30, 0, 0.3);
+    }
+    if (craft.rotors) {
+      const rev = (playing && !paused ? (sky.on ? 26 : 9) : 0) * dt;
+      craft.rotors[0].rotation.y += rev;
+      craft.rotors[1].rotation.x += rev * 1.6;
+      craft.disc.material.opacity = damp(craft.disc.material.opacity, sky.on ? 0.22 : 0, 4, dt);
     }
     rules(dt);
 
@@ -1826,7 +2037,7 @@ async function start() {
     puffT -= dt;
     if (Math.abs(speed) > 5 && puffT < 0 && vehicle.wheelInfos[2].isInContact) {
       puffT = 0.05;
-      const o = car.localToWorld(v3.set(1.2, -0.3, (Math.random() > 0.5 ? 1 : -1) * 0.75));
+      const o = car.localToWorld(v3.set(craft.spec.tail, -0.3, (Math.random() > 0.5 ? 1 : -1) * 0.75));
       puff(o.x, 0.15, o.z, clamp(Math.abs(speed) / 16, 0.4, 1.2), 0.8);
     }
     puffs.forEach((p, i) => {
@@ -1875,8 +2086,8 @@ async function start() {
 
     if (audio) {
       const s = Math.abs(speed), t = audio.ctx.currentTime;
-      audio.osc.frequency.setTargetAtTime(44 + s * 6.5 + (input.boost ? 14 : 0), t, 0.06);
-      audio.chop.frequency.setTargetAtTime(13 + s * 1.9, t, 0.06);
+      audio.osc.frequency.setTargetAtTime((44 + s * 6.5 + (input.boost ? 14 : 0)) * craft.spec.tone, t, 0.06);
+      audio.chop.frequency.setTargetAtTime((13 + s * 1.9) * craft.spec.tone, t, 0.06);
       audio.lp.frequency.setTargetAtTime(360 + s * 48, t, 0.08);
       audio.eng.gain.setTargetAtTime(playing && !paused ? 0.05 + clamp(s / 60, 0, 0.09) : 0, t, 0.1);
     }
@@ -1893,6 +2104,7 @@ async function start() {
     clearView(dt);
     sun.target.position.set(car.position.x, 0, car.position.z - 4);
     sun.position.set(car.position.x - 24, 46, car.position.z + 14);
+    farView(dt);
 
     if (frame++ % 6 === 0) {
       kmh.textContent = Math.round(Math.abs(speed) * 3.6);
@@ -1947,5 +2159,5 @@ async function start() {
   root.classList.add('is-ready');
 
   // Small hook for checking the page from the console
-  window.sanjuWorld = { travel, step: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, state: () => ({ lights, indicating, lit: indicators.map((i) => i.m.emissiveIntensity > 0), beam: beam.intensity, inside, chase, night: nightTo, zoom, input: { ...input }, heading: Math.atan2(-fwd.x, -fwd.z), x: chassis.position.x, y: chassis.position.y, z: chassis.position.z, speed, pad: pad?.label ?? null, squashed, strike, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), place, pads: () => pads.map(({ x, z, label }) => ({ x, z, label })), bugs: () => bugs.map(({ x, z }) => ({ x, z })) };
+  window.sanjuWorld = { travel, setCraft, setAuto, step: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, state: () => ({ vehicle: craft.spec.name, flying: sky.on, auto: tour.where(), paused, lights, indicating, lit: indicators.map((i) => i.m.emissiveIntensity > 0), beam: beam.intensity, inside, chase, night: nightTo, zoom, input: { ...input }, heading: Math.atan2(-fwd.x, -fwd.z), x: chassis.position.x, y: chassis.position.y, z: chassis.position.z, speed, pad: pad?.label ?? null, squashed, strike, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), place, pads: () => pads.map(({ x, z, label }) => ({ x, z, label })), bugs: () => bugs.map(({ x, z }) => ({ x, z })) };
 }
