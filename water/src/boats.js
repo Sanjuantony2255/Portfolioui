@@ -7,14 +7,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { C } from './kit.js';
 import { clamp, damp } from './ui.js';
 import { waveY } from './sea.js';
+import { bake } from '../../world/src/extras.js';
+import { buildBig } from './fleet.js';
 
-/* base works like a wheelbase: longer boats turn wider */
+/* base works like a wheelbase: longer boats turn wider. tall is where the name board floats. */
 export const BOATS = {
   vallam: { name: 'country boat', len: 8, wid: 1.5, base: 3, top: 10, boostTop: 15, acc: 5, tone: 0.8, plane: 0.03, horn: 1 },
   speedboat: { name: 'speedboat', len: 6.4, wid: 2.3, base: 3, top: 17, boostTop: 27, acc: 9, tone: 1.35, plane: 0.11, horn: 1.15 },
   jetski: { name: 'water scooter', len: 3.3, wid: 1.15, base: 2.2, top: 18, boostTop: 28, acc: 12, tone: 1.9, plane: 0.13, horn: 1.4 },
   fisher: { name: 'fishing boat', len: 8, wid: 1.5, base: 2.6, top: 7, boostTop: 11, acc: 4, tone: 0.8, plane: 0.02, horn: 1 },
-  houseboat: { name: 'houseboat', len: 13, wid: 3.8, base: 4.4, top: 7.5, boostTop: 11, acc: 3, tone: 0.55, plane: 0.01, horn: 0.6 },
+  houseboat: { name: 'houseboat', len: 13, wid: 3.8, base: 4.4, top: 7.5, boostTop: 11, acc: 3, tone: 0.55, plane: 0.01, horn: 0.6, tall: 4 },
+  ship: { name: 'ship', len: 20, wid: 5, base: 5, top: 9, boostTop: 13, acc: 3, tone: 0.42, plane: 0.004, horn: 0.42, tall: 8 },
+  seaplane: { name: 'seaplane', len: 8, wid: 3.4, base: 3.2, top: 13, boostTop: 24, acc: 9, tone: 1.6, plane: 0.05, horn: 1.3, tall: 4.4, flies: true },
+  carrier: { name: 'aircraft carrier', len: 24, wid: 5, base: 5, top: 9, boostTop: 13, acc: 2.8, tone: 0.36, plane: 0.002, horn: 0.36, tall: 8.4 },
+  metro: { name: 'water metro', len: 15, wid: 4.4, base: 4.6, top: 11, boostTop: 16, acc: 4.5, tone: 0.9, plane: 0.01, horn: 0.85, tall: 4.4 },
 };
 
 export function buildBoat(kind, sea) {
@@ -22,7 +28,7 @@ export function buildBoat(kind, sea) {
   const g = new THREE.Group();
   const s = BOATS[kind];
   /* A hull lofted from bow to stern. rise lifts the bow, tail the stern; blunt is the stern's width. */
-  const hull = ({ L, W, H, D, paint, rim, rise = 0.4, tail = 0, blunt = 0.1, sharp = 0.45, floor = 0.1 }) => {
+  const hull = ({ L, W, H, D, paint, rim, rise = 0.4, tail = 0, blunt = 0.1, sharp = 0.45, floor = 0.1, x = 0, deck = true }) => {
     const N = 30, M = 12, pos = [], idx = [], left = [], right = [];
     for (let i = 0; i <= N; i++) {
       const u = i / N, z = (u - 0.5) * L;
@@ -41,8 +47,9 @@ export function buildBoat(kind, sea) {
     m.castShadow = m.receiveShadow = true;
     const edge = new THREE.Mesh(mergeGeometries([left, right].map((p) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 40, 0.055, 6))), mat(rim));
     edge.castShadow = true;
+    m.position.x = edge.position.x = x;
     g.add(m, edge);
-    box(g, W * (blunt > 0.5 ? 0.78 : 0.62), 0.05, L * (blunt > 0.5 ? 0.6 : 0.46), '#a9764a', 0, floor, L * (blunt > 0.5 ? 0.1 : 0.01), false); // floor boards
+    if (deck) box(g, W * (blunt > 0.5 ? 0.78 : 0.62), 0.05, L * (blunt > 0.5 ? 0.6 : 0.46), '#a9764a', 0, floor, L * (blunt > 0.5 ? 0.1 : 0.01), false); // floor boards
   };
   const skin = mat('#8d5a3a'), ink = mat('#15130f');
   /* Someone aboard, seated or standing */
@@ -62,6 +69,7 @@ export function buildBoat(kind, sea) {
   const motor = (z, y, big = 1) => { box(g, 0.34 * big, 0.5 * big, 0.42 * big, ink, 0, y, z); box(g, 0.36 * big, 0.1, 0.44 * big, C.red, 0, y + 0.18 * big, z, false); cyl(g, 0.06, 0.05, 0.9, '#8f9496', 0, y - 0.6, z + 0.06, 8); };
   const lamp = (x, y, z) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), lampMat); m.position.set(x, y, z); g.add(m); };
 
+  let moving = {};
   if (kind === 'vallam' || kind === 'fisher') {
     hull({ L: 8, W: 1.5, H: 0.42, D: 0.26, paint: '#4a3022', rim: C.yellow, rise: 1.25, tail: 0.95, blunt: 0.04, sharp: 0.5, floor: 0.14 });
     for (const z of [-1.7, -0.3, 1.1]) box(g, 1.28, 0.07, 0.3, '#c08a4e', 0, 0.4, z);
@@ -94,7 +102,7 @@ export function buildBoat(kind, sea) {
     box(g, 0.78, 0.06, 0.06, ink, 0, 1.12, -0.28);
     person(0, 0.72, 0.42, C.green, { reach: 0.68 });
     lamp(0, 0.6, -1.48);
-  } else {
+  } else if (kind === 'houseboat') {
     hull({ L: 13, W: 3.8, H: 0.9, D: 0.4, paint: '#4a3022', rim: '#c98a2e', rise: 1.15, tail: 0.75, blunt: 0.3, sharp: 0.36, floor: 0.72 });
     // Woven cabin with a rolled cane roof
     box(g, 2.9, 1.5, 6.6, '#e3c58a', 0, 1.45, 1.1);
@@ -109,22 +117,52 @@ export function buildBoat(kind, sea) {
     box(g, 1.1, 0.2, 0.7, C.blue, 0, 1.0, -3.0); box(g, 1.1, 0.5, 0.12, C.blue, 0, 1.25, -2.6);
     person(0.75, 0.76, -4.0, C.cream, { stand: true, cap: '#e5702a' });
     lamp(0, 2.3, -5.4);
-  }
+  } else moving = buildBig(kind, { g, sea, hull, person, lamp });
+  bake(g);
   g.userData.kind = kind;
   g.rotation.order = 'YXZ';
   sea.scene.add(g);
-  return { group: g, spec: s };
+  return { group: g, spec: s, ...moving };
 }
 
 /* One boat's place and movement. Steering follows the same rule as a car, so auto play can share its driver. */
 export function makeHelm(sea, ui, { onHit } = {}) {
-  const h = { x: 0, z: 0, a: 0, vx: 0, vz: 0, steer: 0, speed: 0, y: 0, pitch: 0, roll: 0, boat: null, wake: 0 };
-  h.place = (x, z, a = 0) => Object.assign(h, { x, z, a, vx: 0, vz: 0, steer: 0, speed: 0 });
+  const h = { x: 0, z: 0, a: 0, vx: 0, vz: 0, steer: 0, speed: 0, y: 0, pitch: 0, roll: 0, boat: null, wake: 0, alt: 0, up: 0, bank: 0 };
+  h.place = (x, z, a = 0) => Object.assign(h, { x, z, a, vx: 0, vz: 0, steer: 0, speed: 0, alt: 0, up: 0, bank: 0 });
+  /* The seaplane in the air. Like the plane in World mode: it holds its height by itself, boost climbs, stop comes
+     down and lands. It stays above palms and boards, and turns back before the far bank. */
+  const need = (x, z) => (sea.shoreD(x, z) < 7 ? 11 : sea.hit.some((o) => Math.hypot(o.x - x, o.z - z) < o.r + 5) ? 8.5 : 0);
+  function fly(dt, t, input, live) {
+    let gas = live ? input.up - input.down : 0, turn = live ? input.left - input.right : 0;
+    if (Math.hypot(h.x, h.z) > 108) { const home = Math.atan2(h.x, h.z) - h.a; turn = Math.cos(home) > 0.9 ? 0 : Math.sin(home) > 0 ? 1 : -1; if (turn) gas = -1; }
+    const v = h.speed = damp(h.speed, gas > 0 ? 24 : gas < 0 ? 10 : 16, 1.2, dt);
+    h.bank = damp(h.bank, turn * 1.15, 4, dt);
+    h.a += h.bank * dt;
+    h.vx = -Math.sin(h.a) * v; h.vz = -Math.cos(h.a) * v;
+    h.x += h.vx * dt; h.z += h.vz * dt;
+    const low = Math.max(need(h.x, h.z), need(h.x + h.vx * 0.8, h.z + h.vz * 0.8), need(h.x + h.vx * 1.6, h.z + h.vz * 1.6));
+    let up = live && input.boost ? 7 : live && input.brake ? -7 : 0;
+    if (up > 0) up *= clamp((26 - h.alt) / 4, 0, 1);
+    if (up < 0) up = Math.max(up, -(h.alt - low) * 0.8 - (low ? 0 : 0.8)); // flare before the floats touch
+    if (h.alt < low) up = Math.max(up, (low - h.alt) * 1.6 + 1);
+    h.up = damp(h.up, up, h.alt < low ? 6 : 3, dt);
+    h.alt += h.up * dt;
+    if (h.alt <= 0 && h.up < 0) { h.alt = h.up = 0; onHit?.(5); for (const k of [-1, 1]) sea.foam(h.x + k, h.z, 3, 0.9, 1.6, 1.8); }
+    h.steer = 0;
+    h.y = Math.max(0, h.alt) + waveY(h.x, h.z, t) * Math.max(0, 1 - h.alt);
+    h.pitch = damp(h.pitch, Math.atan2(h.up, v) * 0.75, 5, dt);
+    h.roll = damp(h.roll, h.bank * 0.5, 5, dt);
+    h.boat.group.position.set(h.x, h.y, h.z);
+    h.boat.group.rotation.set(h.pitch, h.a, h.roll);
+  }
   h.step = (dt, t, input, live) => {
     const s = h.boat.spec;
+    if (h.boat.prop) h.boat.prop.rotation.z -= (live ? 16 + Math.abs(h.speed) : 0) * dt;
+    if (s.flies && h.alt <= 0 && live && input.boost && h.speed > 12) { h.alt = 0.01; h.up = 2; }
+    if (h.alt > 0) { fly(dt, t, input, live); return; }
     let fx = -Math.sin(h.a), fz = -Math.cos(h.a);
     let v = h.vx * fx + h.vz * fz;
-    const gas = live ? input.up - input.down : 0, turn = live ? input.left - input.right : 0, boost = live && input.boost && gas > 0;
+    const gas = !live ? 0 : s.flies && input.boost ? 1 : input.up - input.down, turn = live ? input.left - input.right : 0, boost = live && input.boost && gas > 0;
     const top = boost ? s.boostTop : s.top;
     if (gas > 0) v += gas * s.acc * (boost ? 1.5 : 1) * clamp((top - v) / 4, -0.5, 1) * dt;
     else if (gas < 0) v += (v > 0.6 ? -7 : -s.acc * 0.6 * clamp((4 + v) / 2, 0, 1)) * -gas * dt;

@@ -6,8 +6,8 @@ Static portfolio site (HTML, CSS, JavaScript) in six looks: light, dark, 3D, Dri
 - `night-mode/index.html` — dark theme
 - `3d/index.html` — 3D mode, built with [Three.js](https://threejs.org/)
 - `drive/index.html` — Drive mode: a Three.js 2025 Defender OCTA drives along a night road and stops at every part of the profile
-- `world/index.html` — World mode: drive an auto-rickshaw freely around an island, with physics
-- `water/index.html` — Water mode: a boat trip and fishing on the Kerala backwaters
+- `world/index.html` — World mode: drive an auto-rickshaw freely around an island, with physics. Nine vehicles, each with its own job at the Activity Ground
+- `water/index.html` — Water mode: a boat trip and fishing on the Kerala backwaters (country boat, speedboat, water scooter, houseboat, ship, seaplane that flies, aircraft carrier, water metro)
 - `support.html`, `night-mode/support.html`, `3d/support.html` — Buy Me a Coffee support page with a "Back to Portfolio" button
 
 ## Deploy on GitHub Pages
@@ -43,7 +43,7 @@ node tools/check-site.mjs
 
 ## Build tools (only for editing the 3D, Drive, World or Water source)
 
-The pages load committed bundles, so nothing has to be built to deploy. After editing `3d/src/scene.js`, `drive/src/drive.js` or `world/src/world.js`, rebuild from the repository root and commit the updated `.min.js` file:
+The pages load committed bundles, so nothing has to be built to deploy. After editing anything in `3d/src`, `drive/src`, `world/src` or `water/src` (Water also uses `world/src/extras.js` and `autoplay.js`), rebuild from the repository root and commit the updated `.min.js` file:
 
 ```
 npm install

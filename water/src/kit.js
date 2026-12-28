@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LOW, clamp } from './ui.js';
+import { startSize } from '../../world/src/extras.js';
 
 export const C = {
   grass: '#7fae4a', grassDark: '#6a9a3d', sand: '#ecd29a', earth: '#b9552f', earthDark: '#9a4326',
@@ -54,7 +55,7 @@ export function makeKit(maxAniso) {
   }
   /* Shrinks the type until the text fits, wrapping on spaces */
   function fitText(g, text, cx, cy, maxW, maxH, size, weight = 800) {
-    for (let px = size; px > 9; px -= 2) {
+    for (let px = startSize(g, text, maxW, maxH, size, (n) => `${weight} ${n}px ${DISPLAY}`); px > 9; px -= 2) {
       g.font = `${weight} ${px}px ${DISPLAY}`;
       const lines = [];
       let line = '';
@@ -115,7 +116,11 @@ export function makeKit(maxAniso) {
     const front = new THREE.MeshLambertMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0 });
     glow.push({ m: front, day: 0.06, night: 0.62 });
     const side = mat(back);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), [side, side, side, side, front, side]);
+    // Wooden faces first, the painted one last: two draw calls instead of six
+    const geo = new THREE.BoxGeometry(w, h, 0.16), ix = geo.index.array, face = ix.slice(24, 30);
+    ix.copyWithin(24, 30, 36); ix.set(face, 30);
+    geo.clearGroups(); geo.addGroup(0, 30, 0); geo.addGroup(30, 6, 1);
+    const m = new THREE.Mesh(geo, [side, front]);
     m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true;
     parent.add(m);

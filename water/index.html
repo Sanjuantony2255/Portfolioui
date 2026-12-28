@@ -10,7 +10,10 @@
   <title>Water Mode | Sanju Antony</title>
   <link rel="icon" href="../assets/images/favicon-64.png" type="image/png">
   <link rel="preload" href="../world/assets/fonts/baloo-chettan-2-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+  <!-- Icons load on the side, so a slow CDN cannot hold up the 3D scene -->
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"></noscript>
   <link rel="stylesheet" href="../world/assets/css/style.css">
   <link rel="stylesheet" href="./assets/css/style.css">
 </head>
@@ -68,12 +71,16 @@
       <button class="tool btn-sound" type="button" aria-pressed="true" title="Sound (M)" aria-label="Sound"><i class="fas fa-volume-up"></i></button>
       <button class="tool btn-reset" type="button" title="Back to the start (R)" aria-label="Back to the start"><i class="fas fa-undo"></i></button>
       <div class="ride">
-        <button class="tool btn-vehicle btn-boat" type="button" aria-expanded="false" aria-controls="boats" title="Choose a boat (1 to 4)"><i class="fas fa-ship"></i> Boat</button>
+        <button class="tool btn-vehicle btn-boat" type="button" aria-expanded="false" aria-controls="boats" title="Choose a boat (1 to 8)"><i class="fas fa-ship"></i> Boat</button>
         <ul class="places" id="boats" hidden>
           <li><button type="button" data-boat="vallam" aria-pressed="true"><i class="fas fa-water"></i> Country boat</button></li>
           <li><button type="button" data-boat="speedboat" aria-pressed="false"><i class="fas fa-tachometer-alt"></i> Speedboat</button></li>
           <li><button type="button" data-boat="jetski" aria-pressed="false"><i class="fas fa-bolt"></i> Water scooter</button></li>
           <li><button type="button" data-boat="houseboat" aria-pressed="false"><i class="fas fa-home"></i> Houseboat</button></li>
+          <li><button type="button" data-boat="ship" aria-pressed="false"><i class="fas fa-ship"></i> Ship</button></li>
+          <li><button type="button" data-boat="seaplane" aria-pressed="false"><i class="fas fa-plane-departure"></i> Seaplane</button></li>
+          <li><button type="button" data-boat="carrier" aria-pressed="false"><i class="fas fa-fighter-jet"></i> Aircraft carrier</button></li>
+          <li><button type="button" data-boat="metro" aria-pressed="false"><i class="fas fa-subway"></i> Water metro</button></li>
         </ul>
         <button class="tool btn-fish" type="button" aria-pressed="false" title="Go fishing, or put the rod away (F)"><i class="fas fa-fish"></i> Fish</button>
         <button class="tool btn-auto" type="button" aria-pressed="false" title="Auto play: tour the backwater by itself (P)"><i class="fas fa-play"></i> Auto play</button>

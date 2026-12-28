@@ -100,6 +100,31 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .speed { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 122px); }
 
+/* Activity Ground: the job in hand, with an arrow to the next place */
+.job { position: absolute; right: var(--edge); top: calc(max(14px, env(safe-area-inset-top)) + 110px); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 12px; width: 300px; padding: 8px 10px 9px 14px; background: var(--ink); color: var(--cream); border-radius: 10px; line-height: 1.25; }
+.job p { grid-column: 2; }
+.job b, .job span, .job small { display: block; }
+.job b { color: var(--yellow); }
+.job span { font-size: 16px; }
+.job small { font-size: 14px; opacity: .8; font-variant-numeric: tabular-nums; }
+.job small:empty { display: none; }
+.job-needle { grid-area: 1 / 1; font-size: 24px; color: var(--yellow); }
+.job-quit { grid-area: 1 / 3; width: 34px; height: 34px; padding: 0; background: rgb(255 243 214 / .16); border: 0; border-radius: 50%; }
+.job-bar { grid-column: 1 / -1; height: 6px; margin-top: 7px; background: rgb(255 243 214 / .2); border-radius: 3px; overflow: hidden; }
+.job-bar i { display: block; height: 100%; background: var(--yellow); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+@media (max-width: 760px) { /* between the small buttons and the map */
+  .job { left: calc(var(--edge) + 42px); right: calc(var(--edge) + 124px); top: calc(max(14px, env(safe-area-inset-top)) + 160px); width: auto; padding: 7px 8px 8px 10px; gap: 0 8px; }
+  .job span { font-size: 14px; } .job small { font-size: 13px; }
+  .job-needle { font-size: 18px; }
+  .job-quit { width: 30px; height: 30px; }
+  .has-webgl .hud:has(.job:not([hidden])) ~ .toast { top: 40%; } /* messages stay off the job card */
+}
+@media (max-height: 520px) and (min-width: 480px) { /* phone on its side: under the buttons, above the left thumb */
+  .job { left: var(--edge); right: auto; top: calc(max(14px, env(safe-area-inset-top)) + 154px); width: 310px; padding: 5px 8px 6px 12px; }
+  .job span { font-size: 14px; line-height: 1.15; }
+  .job-bar { margin-top: 4px; height: 4px; }
+}
+
 /* Rickshaw buttons: compact icon-only controls for lights, indicator, horn, inside view */
 .gear { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 5px; transform: translateX(-50%); }
 .gear button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; background: rgb(255 243 214 / .84); border: 0; border-radius: 8px; }

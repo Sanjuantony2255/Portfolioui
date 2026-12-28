@@ -1,46 +1,64 @@
 /*
  * The vehicles you can pick in World mode.
  *
- * VEHICLES holds how each one drives. The auto-rickshaw's model is built in world.js; the car,
- * truck, bus, plane and helicopter are built here, in code, the first time they are picked.
+ * VEHICLES holds how each one drives (tall: where the name board floats). The auto-rickshaw's model is built in world.js; the car,
+ * truck, bus, plane and helicopter are built here, in code, the first time they are picked; the
+ * building-site machines come from machines.js.
  *
  * Physics boxes and wheels: forward is -x, y = 0 is the middle of the chassis, the road is y = -0.74.
  * Models: forward is -z, y = 0 is the road.
  */
 import * as THREE from 'three';
+import { heap } from './extras.js';
+import { buildMachine } from './machines.js';
 
 export const VEHICLES = {
   rickshaw: {
-    name: 'rickshaw', mass: 160, r: 0.42, top: 15.5, boostTop: 25, pull: 1, nose: 1.4, tail: 1.2, tone: 1, horn: 1,
+    name: 'rickshaw', mass: 160, r: 0.42, top: 15.5, boostTop: 25, pull: 1, nose: 1.4, tail: 1.2, tone: 1, horn: 1, tall: 2.3,
     wheels: [[-1.12, 0.62], [-1.12, -0.62], [0.95, 0.72], [0.95, -0.72]],
     boxes: [[1.35, 0.42, 0.78, 0, 0.12], [0.95, 0.45, 0.68, 0.2, 0.95], [0.1, 0.58, 0.7, -1.42, 0.08], [0.1, 0.58, 0.7, 1.4, 0.08]],
   },
   car: {
-    name: 'car', mass: 200, r: 0.36, top: 19, boostTop: 29, pull: 1.15, nose: 1.95, tail: 1.7, tone: 1.25, horn: 1.1,
+    name: 'car', mass: 200, r: 0.36, top: 19, boostTop: 29, pull: 1.15, nose: 1.95, tail: 1.7, tone: 1.25, horn: 1.1, tall: 1.9,
     wheels: [[-1.24, 0.76], [-1.24, -0.76], [1.2, 0.76], [1.2, -0.76]],
     boxes: [[1.9, 0.29, 0.86, 0, -0.01], [1.05, 0.3, 0.72, 0.5, 0.55], [0.1, 0.5, 0.8, -1.95, 0], [0.1, 0.5, 0.8, 1.93, 0]],
   },
   truck: {
-    name: 'truck', mass: 360, r: 0.46, top: 13.5, boostTop: 20, pull: 0.8, nose: 2.7, tail: 2.3, tone: 0.62, horn: 0.62,
+    name: 'truck', mass: 360, r: 0.46, top: 13.5, boostTop: 20, pull: 0.8, nose: 2.7, tail: 2.3, tone: 0.62, horn: 0.62, tall: 3.1,
     wheels: [[-1.75, 0.8], [-1.75, -0.8], [1.6, 0.8], [1.6, -0.8]],
     boxes: [[2.65, 0.5, 0.98, 0, 0.2], [2.6, 0.5, 0.95, 0.05, 1.15], [0.1, 0.62, 0.92, -2.72, 0.12], [0.1, 0.62, 0.92, 2.72, 0.12]],
   },
   bus: {
-    name: 'bus', mass: 380, r: 0.46, top: 13, boostTop: 19, pull: 0.75, nose: 3.1, tail: 2.6, tone: 0.7, horn: 0.72,
+    name: 'bus', mass: 380, r: 0.46, top: 13, boostTop: 19, pull: 0.75, nose: 3.1, tail: 2.6, tone: 0.7, horn: 0.72, tall: 2.9,
     wheels: [[-1.95, 0.82], [-1.95, -0.82], [1.75, 0.82], [1.75, -0.82]],
     boxes: [[3.05, 0.5, 1.0, 0, 0.2], [3.0, 0.65, 0.98, 0, 1.3], [0.1, 0.62, 0.94, -3.12, 0.12], [0.1, 0.62, 0.94, 3.12, 0.12]],
   },
   // On the ground it taxis like the others; see fly() in world.js for the air
   plane: {
-    name: 'plane', mass: 160, r: 0.3, top: 11, boostTop: 24, pull: 1.1, nose: 2.4, tail: 0.6, tone: 1.7, horn: 1.3, flies: true,
+    name: 'plane', mass: 160, r: 0.3, top: 11, boostTop: 24, pull: 1.1, nose: 2.4, tail: 0.6, tone: 1.7, horn: 1.3, tall: 2.8, flies: true,
     wheels: [[-1.5, 0.4], [-1.5, -0.4], [0.55, 0.95], [0.55, -0.95]],
     boxes: [[2.2, 0.42, 0.55, 0, 0.45], [0.75, 0.3, 0.5, -0.05, 1.15], [0.1, 0.55, 0.5, -2.35, 0.2], [0.5, 0.3, 0.3, 2.7, 0.65]],
   },
   // Lifts straight up and can stand still in the air
   helicopter: {
-    name: 'helicopter', mass: 160, r: 0.3, top: 0, boostTop: 0, pull: 1, nose: 1.9, tail: 0.6, tone: 1.4, horn: 1.2, flies: true, hovers: true,
+    name: 'helicopter', mass: 160, r: 0.3, top: 0, boostTop: 0, pull: 1, nose: 1.9, tail: 0.6, tone: 1.4, horn: 1.2, tall: 2.9, flies: true, hovers: true,
     wheels: [[-0.95, 0.8], [-0.95, -0.8], [0.95, 0.8], [0.95, -0.8]],
     boxes: [[1.5, 0.6, 0.7, -0.2, 0.55], [1.3, 0.2, 0.2, 2.5, 0.75], [1.2, 0.12, 0.85, 0, -0.35]],
+  },
+  backhoe: {
+    name: 'backhoe loader', mass: 320, r: 0.44, top: 12, boostTop: 17, pull: 0.85, nose: 1.7, tail: 1.8, tone: 0.66, horn: 0.8, tall: 3,
+    wheels: [[-1.12, 0.7], [-1.12, -0.7], [1.0, 0.78], [1.0, -0.78]],
+    boxes: [[1.7, 0.42, 0.82, 0, 0.15], [0.75, 0.62, 0.62, 0.32, 1.05], [0.1, 0.5, 0.95, -2.55, 0.05], [0.1, 0.5, 0.6, 2.1, 0.2]],
+  },
+  excavator: {
+    name: 'excavator', mass: 380, r: 0.4, top: 9, boostTop: 13, pull: 0.75, nose: 1.7, tail: 1.6, tone: 0.55, horn: 0.7, tall: 3.5,
+    wheels: [[-1.15, 0.86], [-1.15, -0.86], [1.15, 0.86], [1.15, -0.86]],
+    boxes: [[1.6, 0.36, 1.08, 0, 0], [1.3, 0.6, 0.95, 0.15, 1.0], [0.1, 0.5, 1.0, -1.68, 0], [0.1, 0.5, 1.0, 1.68, 0]],
+  },
+  roller: {
+    name: 'road roller', mass: 380, r: 0.5, top: 9, boostTop: 13, pull: 0.75, nose: 1.0, tail: 1.8, tone: 0.6, horn: 0.75, tall: 2.8,
+    wheels: [[-1.35, 0.7], [-1.35, -0.7], [1.1, 0.68], [1.1, -0.68]],
+    boxes: [[1.7, 0.42, 0.95, 0, 0.2], [0.8, 0.6, 0.6, 0.35, 1.1], [0.1, 0.5, 0.95, -1.98, 0.05], [0.1, 0.5, 0.75, 1.9, 0.1]],
   },
 };
 
@@ -76,8 +94,8 @@ export function buildVehicle(kind, kit) {
     return g;
   };
   // Wheels follow the suspension of the physics wheels listed in `on`
-  const addWheel = (x, on, r, w) => {
-    const hub = new THREE.Group(), spin = wheel(r, w);
+  const addWheel = (x, on, r, w, make = wheel) => {
+    const hub = new THREE.Group(), spin = make(r, w);
     hub.position.set(x, r, spec.wheels[on[0]][0]);
     hub.add(spin);
     group.add(hub);
@@ -183,6 +201,7 @@ export function buildVehicle(kind, kit) {
     const crown = face(signTexture('GOODS CARRIER', 3.6, 0.8, { bg: C.red }), 1.9, 0.42, 0, 2.6, -2.35, Math.PI);
     box(group, 1.94, 0.46, 0.1, C.yellow, 0, 2.6, -2.28);
     hide.push(crown);
+    out.crates = [];
     // Load bed with painted sides
     box(group, 2.0, 0.14, 3.72, C.wood, 0, 0.86, 0.78);
     for (const s of [-1, 1]) {
@@ -204,8 +223,16 @@ export function buildVehicle(kind, kit) {
     face(signTexture('HORN OK PLEASE', 3.9, 1.6, { bg: C.red }), 1.8, 0.8, 0, 1.52, 2.67, 0);
     face(plate, 0.6, 0.14, 0, 0.6, 2.33, 0);
     face(plate, 0.6, 0.14, 0, 0.56, -2.8, Math.PI);
-    for (const [x, z, h] of [[-0.45, -0.3, 0.9], [0.42, -0.2, 1.1], [-0.4, 0.8, 1.15], [0.45, 0.95, 0.85], [0, 1.95, 1.0]]) box(group, 0.82, h, 0.95, '#c08a4e', x, 0.93 + h / 2 + 0.1, z);
+    for (const [x, z, h] of [[-0.45, -0.3, 0.9], [0.42, -0.2, 1.1], [-0.4, 0.8, 1.15], [0.45, 0.95, 0.85], [0, 1.95, 1.0]]) out.crates.push(box(group, 0.82, h, 0.95, '#c08a4e', x, 0.93 + h / 2 + 0.1, z));
+    // The load bed tips, and can carry sand instead of the crates
+    const bed = out.bed = new THREE.Group(), parts = group.children.filter((m) => m.isMesh && m.position.z > -1.1 && m.position.y > 0.84);
+    bed.position.set(0, 0.8, 2.55);
+    for (const m of parts) { m.position.sub(bed.position); bed.add(m); }
+    group.add(bed);
+    out.sand = heap(bed, 1, 1.15, 0, 0.1, -1.77, mat('#e3bd74'));
+    out.sand.visible = false;
     cockpit(0.46, 1.58, -2.16, 1.7);
+    driver(0.93, 2.0, -1.78); // Sanju, leaning out of the driver's window
     out.eye.set(0.46, 1.98, -1.72);
     fourWheels(0.3);
   }
@@ -239,6 +266,7 @@ export function buildVehicle(kind, kit) {
     face(plate, 0.6, 0.14, 0, 0.52, 3.17, 0);
     face(plate, 0.6, 0.14, 0, 0.52, -3.17, Math.PI);
     cockpit(0.46, 1.42, -2.62, 1.7);
+    driver(0.95, 1.92, -2.5); // Sanju, leaning out of the driver's window
     out.eye.set(0.46, 1.84, -2.15);
     fourWheels(0.3);
   }
@@ -339,6 +367,13 @@ export function buildVehicle(kind, kit) {
     cockpit(0.3, 1.22, -0.98, 1.1);
     driver(0.3, 1.66, -0.42);
     out.eye.set(0.3, 1.7, -0.45);
+    // A box on a rope, for the airlift
+    const sling = out.sling = new THREE.Group();
+    cyl(sling, 0.02, 0.02, 1.6, dark, 0, -0.5, 0, 6); box(sling, 0.9, 0.8, 0.9, '#c99a5e', 0, -1.6, 0); box(sling, 0.94, 0.14, 0.94, C.red, 0, -1.6, 0, false);
+    sling.position.y = 0.6; sling.visible = false;
+    group.add(sling);
   }
+
+  buildMachine(kind, { group, out, spec, C, mat, box, cyl, side, addWheel, indicator, headlamp, face, driver, cockpit, signTexture, plate, black, dark, chrome, tailMat });
   return out;
 }

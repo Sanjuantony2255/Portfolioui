@@ -13,7 +13,8 @@
  *     of it in a <dialog>. Without WebGL the page is simply that content (html.no-webgl).
  *   - Cameras: from above, following (C), and from the driver's seat (V, see seatCamera).
  *   - Everything 3D is drawn in code: there are no model files to load.
- *   - vehicles.js: the car, truck, bus, plane and helicopter you can swap to. autoplay.js: the self-driving tour.
+ *   - vehicles.js: the car, truck, bus, plane and helicopter you can swap to; machines.js: the building-site
+ *     machines. activities.js: the Activity Ground, where each one has a job. autoplay.js: the self-driving tour.
  */
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
@@ -23,6 +24,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import LETTERS from './letters.json';
 import { VEHICLES, buildVehicle } from './vehicles.js';
 import { makeAutoplay } from './autoplay.js';
+import { JOBS, inYard, makeActivities, paintYard } from './activities.js';
+import { bake, makeRiderTag, startSize } from './extras.js';
 
 const root = document.documentElement;
 const $ = (s, r = document) => r.querySelector(s);
@@ -212,7 +215,7 @@ async function start() {
   }
   /* Shrinks the type until the text fits, wrapping on spaces */
   function fitText(g, text, cx, cy, maxW, maxH, size, weight = 800) {
-    for (let px = size; px > 9; px -= 2) {
+    for (let px = startSize(g, text, maxW, maxH, size, (n) => `${weight} ${n}px ${DISPLAY}`); px > 9; px -= 2) {
       g.font = `${weight} ${px}px ${DISPLAY}`;
       const lines = [];
       let line = '';
@@ -324,7 +327,7 @@ async function start() {
   }
 
   const pads = []; // {x, z, r, label, run, kind}: auto play visits the ones with a kind
-  const addPad = (x, z, label, run, r = 3, kind = null) => pads.push({ x, z, r, label, run, kind });
+  const addPad = (x, z, label, run, r = 3, kind = null) => { const p = { x, z, r, label, run, kind }; pads.push(p); return p; };
 
   /* ---------------- Ground ---------------- */
   const groundPx = LOW ? 2048 : 4096;
@@ -429,6 +432,7 @@ async function start() {
     word('CONTACT →', 12, 51, 2);
     word('↑ ABOUT', 0, -22, 1.6);
     word('SKILLS →', 0, 41.4, 1.2);
+    paintYard(g, PX, k, C, word);
     // Pads
     for (const p of pads) {
       g.lineWidth = 0.26 * k;
@@ -580,7 +584,7 @@ async function start() {
   const palmSpots = [];
   function freeSpot(x, z, clear) {
     if (Math.hypot(x, z) > shoreR(Math.atan2(z, x)) - 5) return false;
-    if (roadDistance(x, z) < 3.4 + clear) return false;
+    if (roadDistance(x, z) < 3.4 + clear || inYard(x, z, 2)) return false;
     if (x > 22 && x < 88 && z > -32 && z < 32) return false; // project park
     if (x > -78 && x < -25 && z > -40 && z < 17) return false; // playground
     if (x > -68 && x < -24 && z > 25 && z < 64) return false; // certificates
@@ -1014,7 +1018,7 @@ async function start() {
     const N = 20;
     for (let tries = 0; bugs.length < N && tries < 4000; tries++) {
       const a = rnd() * 6.283, r = 12 + Math.sqrt(rnd()) * 70, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (roadDistance(x, z) > 9 || solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 1.4)) continue;
+      if (roadDistance(x, z) > 9 || inYard(x, z, 1) || solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + 1.4)) continue;
       if (bugs.some((b) => Math.hypot(b.x - x, b.z - z) < 12)) continue;
       const m = new THREE.Group();
       const shell = new THREE.Mesh(new THREE.SphereGeometry(0.55, 16, 10, 0, 6.283, 0, 1.57), mat(C.red));
@@ -1046,12 +1050,29 @@ async function start() {
   buildSkills();
   buildPlayground();
   const boat = buildContact();
+  const yard = makeActivities({
+    scene, C, mat, box, cyl, newCanvas, toTexture, staticBox, signPost, addPad,
+    toast: (t) => toast(t), hush: () => toastEl.classList.remove('is-on'), beep: (f, at, len) => beep(f, at, len, 'triangle', 0.13), thud: (v, tone) => thud(v, tone),
+    craft: () => craft, kind: () => Object.keys(fleet).find((k) => fleet[k] === craft), get body() { return chassis; }, place: (...a) => { place(...a); snapCamera(); },
+    // Eases the vehicle to an exact spot and heading while it works
+    dock(x, z, a, dt) {
+      const p = chassis.position, f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0)), now = Math.atan2(-f.x, -f.z), turn = Math.atan2(Math.sin(a - now), Math.cos(a - now));
+      p.x = damp(p.x, x, 5, dt); p.z = damp(p.z, z, 5, dt);
+      chassis.quaternion.setFromEuler(0, now + turn * (1 - Math.exp(-6 * dt)) - Math.PI / 2, 0);
+      chassis.velocity.x = chassis.velocity.z = 0; chassis.angularVelocity.setZero();
+    },
+    view: () => { if (!chase && !inside) return azimuth; const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0)); return Math.atan2(-f.x, -f.z); },
+    wide: () => sky.wide,
+    el: { box: $('.job'), title: $('.job b'), text: $('.job span'), bar: $('.job-bar i'), dist: $('.job small'), needle: $('.job-needle'), quit: $('.job-quit') },
+  });
   buildPalms();
   buildBushes();
   buildLoose();
   buildBugs();
   paintGround();
   buildGround();
+  // Every rigid group becomes a few meshes, so phones have far less to draw
+  for (const o of [...scene.children]) if (o.isGroup && !o.userData.live) bake(o);
 
   /* ------------------------------------------------------------------ */
   /* The auto-rickshaw. Forward is -x for the physics, -z for the model   */
@@ -1229,6 +1250,8 @@ async function start() {
   /* The vehicle in use. The rickshaw above is the first; the others are built when picked */
   const fleet = { rickshaw: { spec: VEHICLES.rickshaw, group: model, hide: driverParts, glass: screenGlass, eye: new THREE.Vector3(0, 1.5, -0.2) } };
   let craft = fleet.rickshaw;
+  const rider = makeRiderTag(scene, camera, { photo: $('#about').dataset.portrait, font: DISPLAY });
+  rider.set(craft.spec.name);
   const sky = { on: false, v: 0, up: 0, a: 0, turn: 0, far: false, wide: 0 }; // the plane while it is in the air
 
   /* Dust puffs behind the wheels */
@@ -1288,7 +1311,7 @@ async function start() {
 
   const PLACES = {
     start: [0, 23, 0], about: [0, -29, 0], experience: [-14, -43, 1.2], skills: [6, 41, -1.57], education: [17, -43, -1.4],
-    projects: [27, 6.6, -1.57], certificates: [-23, 33.6, 1.57], playground: [-23, 6.6, 1.57], contact: [25, 51, -1.57],
+    projects: [27, 6.6, -1.57], certificates: [-23, 33.6, 1.57], playground: [-23, 6.6, 1.57], contact: [25, 51, -1.57], activity: [0, 66, -1.57],
   };
   function travel(name) {
     const p = PLACES[name];
@@ -1325,7 +1348,7 @@ async function start() {
     else if (e.code === 'KeyI') toggleIndicators();
     else if (e.code === 'KeyM') toggleSound();
     else if (e.code === 'KeyP') setAuto(!tour.on);
-    else if (/^Digit[1-6]$/.test(e.code)) setCraft(Object.keys(VEHICLES)[e.code.slice(5) - 1]);
+    else if (/^Digit[1-9]$/.test(e.code)) setCraft(Object.keys(VEHICLES)[e.code.slice(5) - 1]);
   });
   window.addEventListener('keyup', (e) => { if (keysDown.delete(e.code)) syncInput(); });
 
@@ -1507,6 +1530,8 @@ async function start() {
   function setCraft(kind) {
     const next = fleet[kind] ??= { spec: VEHICLES[kind], ...buildVehicle(kind, { C, mat, box, cyl, signTexture, headMat, tailMat, indicators, indicatorGlow, meterTex }) };
     if (next === craft) return;
+    yard.quit();
+    pad = null; // the start pad offers the new vehicle's job
     const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0)), aloft = sky.on;
     const at = aloft ? tour.nearRoad(chassis.position) : { x: chassis.position.x, z: chassis.position.z };
     seat(craft, false);
@@ -1515,6 +1540,7 @@ async function start() {
     if (!craft.group.parent) car.add(craft.group);
     craft.group.visible = true;
     seat(craft, inside);
+    rider.set(craft.spec.name);
     // Same physics body, new shape, weight and wheels
     const s = craft.spec;
     while (chassis.shapes.length) chassis.removeShape(chassis.shapes[0]);
@@ -1533,6 +1559,7 @@ async function start() {
     $('.btn-reset').setAttribute('aria-label', reset);
     $('[data-hold="boost"]').textContent = s.flies ? 'Climb' : 'Boost';
     $('[data-hold="brake"]').textContent = s.flies ? 'Down' : 'Brake';
+    if (!s.flies && !tour.on && !inYard(at.x, at.z)) toast(`${JOBS[kind]}: do it at the Activity Ground`);
     if (s.hovers && !tour.on) toast(coarse ? 'Hold Climb to lift off, Down to land.' : 'Hold Shift to lift off and climb, Space to come down.');
     else if (s.flies && !tour.on) toast(coarse ? 'Hold Climb to take off, Down to land.' : 'Hold Shift to take off and climb, Space to come down.');
   }
@@ -1576,6 +1603,7 @@ async function start() {
   function setAuto(on) {
     if (tour.on === on) return;
     if (on) tour.start(); else tour.stop();
+    yard.away(on);
     press('.btn-auto', on);
     $('.btn-auto i').className = `fas ${on ? 'fa-pause' : 'fa-play'}`;
     toast(on ? 'Auto play is on. Steer any time to take over.' : 'Auto play is off. You have the wheel.');
@@ -1605,7 +1633,7 @@ async function start() {
     q.lineWidth = m * 0.018;
     q.strokeStyle = C.cream;
     q.lineJoin = 'round';
-    for (const [t, x, z] of [['Projects', 56, -6], ['About', 0, -48], ['Work', -42, -56], ['Study', 38, -56], ['Play', -50, -10], ['Skills', 14, 32], ['Certs', -46, 40], ['Contact', 48, 62]]) {
+    for (const [t, x, z] of [['Projects', 56, -6], ['About', 0, -48], ['Work', -42, -56], ['Study', 38, -56], ['Play', -50, -10], ['Skills', 14, 32], ['Certs', -46, 40], ['Contact', 48, 62], ['Activity', -2, 80]]) {
       q.strokeText(t, (0.5 + x / G) * m, (0.5 + z / G) * m);
       q.fillText(t, (0.5 + x / G) * m, (0.5 + z / G) * m);
     }
@@ -1618,6 +1646,8 @@ async function start() {
     mapG.drawImage(mapBase, 0, 0);
     mapG.fillStyle = C.red;
     for (const b of bugs) if (!b.dead) { mapG.beginPath(); mapG.arc((0.5 + b.x / G) * m, (0.5 + b.z / G) * m, m * 0.011, 0, 7); mapG.fill(); }
+    const to = yard.target; // where the job wants you next
+    if (to) { mapG.beginPath(); mapG.arc((0.5 + to.x / G) * m, (0.5 + to.z / G) * m, m * (0.024 + 0.008 * Math.sin(performance.now() / 160)), 0, 7); mapG.fillStyle = C.green; mapG.fill(); mapG.lineWidth = m * 0.009; mapG.strokeStyle = C.cream; mapG.stroke(); }
     mapG.save();
     mapG.translate((0.5 + chassis.position.x / G) * m, (0.5 + chassis.position.z / G) * m);
     mapG.rotate(-heading);
@@ -1721,7 +1751,7 @@ async function start() {
     const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0));
     const vf = chassis.velocity.dot(f);
     let gas = input.up - input.down, turn = input.left - input.right;
-    if (!playing || paused) gas = turn = 0;
+    if (!playing || paused || yard.busy) gas = turn = 0;
     const s = craft.spec, k = s.mass / 160;
     if (s.flies) {
       if (sky.on) { fly(dt, gas, turn); return; }
@@ -1737,7 +1767,7 @@ async function start() {
     let force = 0, brake = 0;
     if (gas > 0) { if (vf < -1) brake = 9; else force = gas * (boost ? 1150 : 760) * clamp((top - vf) / 5, 0, 1); }
     else if (gas < 0) { if (vf > 1.2) brake = 9; else force = gas * 520 * clamp((7 + vf) / 3, 0, 1); }
-    else brake = paused ? 12 : 1.6;
+    else brake = paused || yard.busy ? 12 : 1.6;
     if (s.hovers) brake = 16;
     if (input.brake) { force = 0; brake = 16 * input.brake; }
     for (const i of [2, 3]) vehicle.applyEngineForce(-force * k * s.pull, i);
@@ -1824,8 +1854,9 @@ async function start() {
     if (!playing) return;
     // Pads
     let near = null;
-    if (!sky.on) for (const q of pads) if (Math.hypot(q.x - p.x, q.z - p.z) < q.r) near = q;
-    if (near !== pad) {
+    if (!sky.on && !yard.busy) { for (const q of pads) if (q !== yard.start && Math.hypot(q.x - p.x, q.z - p.z) < q.r) near = q; near = yard.pad(p) || near; }
+    const label = near?.label;
+    if (near !== pad || (pad && label !== promptText.textContent)) {
       pad = near;
       prompt.classList.toggle('is-on', !!pad);
       prompt.tabIndex = pad ? 0 : -1;
@@ -1864,7 +1895,8 @@ async function start() {
     }
   }
 
-  const airView = () => (sky.on && playing && !chase && !inside ? THREE.MathUtils.smoothstep(car.position.y, 3, 12) : 0);
+  // Auto play stays with the aircraft, on phones as on desktops; only flying by hand draws back over the island
+  const airView = () => (sky.on && playing && !tour.on && !chase && !inside ? THREE.MathUtils.smoothstep(car.position.y, 3, 12) : 0);
   /* What the far view needs: haze further off, shadows over the whole island, and an aircraft big enough to follow */
   let farSun = false;
   function farView(dt) {
@@ -1885,7 +1917,7 @@ async function start() {
 
   function cameraGoal(pos, at) {
     const p = car.position;
-    const tall = clamp(1.35 - camera.aspect * 0.35, 0.9, 1.35);
+    const tall = tour.on && camera.aspect < 1 ? 0.8 : clamp(1.35 - camera.aspect * 0.35, 0.9, 1.35);
     if (chase && playing) {
       fwd.set(-1, 0, 0).applyQuaternion(car.quaternion).setY(0).normalize();
       const d = 11 * zoom * tall;
@@ -2032,6 +2064,7 @@ async function start() {
       craft.disc.material.opacity = damp(craft.disc.material.opacity, sky.on ? 0.22 : 0, 4, dt);
     }
     rules(dt);
+    if (playing && !paused) yard.step(dt);
 
     // Dust
     puffT -= dt;
@@ -2105,6 +2138,7 @@ async function start() {
     sun.target.position.set(car.position.x, 0, car.position.z - 4);
     sun.position.set(car.position.x - 24, 46, car.position.z + 14);
     farView(dt);
+    rider.step(playing && !inside, car.position.x, car.position.y - 0.74 + craft.spec.tall * craft.group.scale.y, car.position.z);
 
     if (frame++ % 6 === 0) {
       kmh.textContent = Math.round(Math.abs(speed) * 3.6);
@@ -2159,5 +2193,5 @@ async function start() {
   root.classList.add('is-ready');
 
   // Small hook for checking the page from the console
-  window.sanjuWorld = { travel, setCraft, setAuto, step: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, state: () => ({ vehicle: craft.spec.name, flying: sky.on, auto: tour.where(), paused, lights, indicating, lit: indicators.map((i) => i.m.emissiveIntensity > 0), beam: beam.intensity, inside, chase, night: nightTo, zoom, input: { ...input }, heading: Math.atan2(-fwd.x, -fwd.z), x: chassis.position.x, y: chassis.position.y, z: chassis.position.z, speed, pad: pad?.label ?? null, squashed, strike, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), place, pads: () => pads.map(({ x, z, label }) => ({ x, z, label })), bugs: () => bugs.map(({ x, z }) => ({ x, z })) };
+  window.sanjuWorld = { travel, setCraft, setAuto, step: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, state: () => ({ vehicle: craft.spec.name, flying: sky.on, auto: tour.where(), paused, job: yard.state(), lights, indicating, lit: indicators.map((i) => i.m.emissiveIntensity > 0), beam: beam.intensity, inside, chase, night: nightTo, zoom, input: { ...input }, heading: Math.atan2(-fwd.x, -fwd.z), x: chassis.position.x, y: chassis.position.y, z: chassis.position.z, speed, pad: pad?.label ?? null, squashed, strike, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), place, pads: () => pads.map(({ x, z, label }) => ({ x, z, label })), bugs: () => bugs.map(({ x, z }) => ({ x, z })) };
 }

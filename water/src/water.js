@@ -14,7 +14,8 @@ import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import LETTERS from '../../world/src/letters.json';
 import { makeAutoplay } from '../../world/src/autoplay.js';
 import { $, $$, root, clamp, damp, coarse, LOW, projects, certs, skills, jobs, studies, makeUI } from './ui.js';
-import { C } from './kit.js';
+import { bake, makeRiderTag } from '../../world/src/extras.js';
+import { C, DISPLAY } from './kit.js';
 import { makeSea, startRenderer, waveY } from './sea.js';
 import { buildBoat, makeHelm } from './boats.js';
 import { makeFishing } from './fishing.js';
@@ -155,6 +156,9 @@ async function start() {
   sea.plant();
   sea.lilies(LOW ? 90 : 180);
 
+  // Every rigid group becomes a few meshes, so phones have far less to draw
+  for (const g of [...scene.children]) if (g.isGroup && !g.userData.live) bake(g);
+
   /* Mooring rings: a circle of little buoys round each stop */
   {
     const n = pads.length * 10, m = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 10, 8), mat('#ffffff'), n), o = new THREE.Object3D(), col = [new THREE.Color(C.red), new THREE.Color(C.cream)];
@@ -193,7 +197,7 @@ async function start() {
       else if (code === 'KeyC') toggleCamera();
       else if (code === 'KeyM') ui.sound.toggle();
       else if (code === 'KeyP') setAuto(!autoOn());
-      else if (/^Digit[1-4]$/.test(code)) pickBoat(['vallam', 'speedboat', 'jetski', 'houseboat'][code.slice(5) - 1]);
+      else if (/^Digit[1-8]$/.test(code)) pickBoat($$('[data-boat]')[code.slice(5) - 1].dataset.boat);
       return true;
     },
     keyup: (code) => { if (code === 'Space') fishingTrip.up(); },
@@ -206,13 +210,18 @@ async function start() {
 
   const helm = makeHelm(sea, ui, { onHit: (v) => { if (time - thudT > 0.35) { thudT = time; ui.sound.splash(v / 12, 300); } } });
   const fleet = {};
+  const rider = makeRiderTag(scene, camera, { photo: $('#about').dataset.portrait, font: DISPLAY });
   function setBoat(kind) {
     const next = fleet[kind] ??= buildBoat(kind, sea);
     if (next === helm.boat) return kind;
     const old = helm.boat?.group.userData.kind;
+    if (helm.alt > 0) { const n = tour.nearRoad(helm); helm.place(n.x, n.z, helm.a); snap(); } // out of the air, onto open water
     if (helm.boat) helm.boat.group.visible = false;
     helm.boat = next;
     next.group.visible = true;
+    rider.set(next.spec.name);
+    $('[data-hold="boost"]').textContent = next.spec.flies ? 'Climb' : 'Boost';
+    $('[data-hold="brake"]').textContent = next.spec.flies ? 'Down' : 'Stop';
     for (const b of $$('[data-boat]')) b.setAttribute('aria-pressed', String(b.dataset.boat === kind));
     for (let i = 0; i < 9; i++) sea.foam(helm.x + (Math.random() - 0.5) * 6, helm.z + (Math.random() - 0.5) * 6, 2, 0.7, 1.4, 1.5);
     ui.sound.splash(0.5, 800);
@@ -233,7 +242,10 @@ async function start() {
     },
   });
   const toggleFishing = () => { if (fishingTrip.on) fishingTrip.leave(); else { if (tour.on) setAuto(false); fishingTrip.enter(); } };
-  const pickBoat = (kind) => { if (fishingTrip.on) fishingTrip.leave(kind); else setBoat(kind); };
+  const pickBoat = (kind) => {
+    if (fishingTrip.on) fishingTrip.leave(kind); else setBoat(kind);
+    if (helm.boat.spec.flies && !tour.on) ui.toast(coarse ? 'Hold Climb to take off, Down to land.' : 'Hold Shift to take off and climb, Space to come down.');
+  };
   const reset = () => { if (fishingTrip.on) fishingTrip.reset(); else { helm.place(...SPAWN); snap(); } };
   const autoOn = () => tour.on || fishingTrip.auto;
 
@@ -269,12 +281,12 @@ async function start() {
     roads: [
       lane([-18, 44], [18, 44]), lane([18, 44], [18, -30]), lane([-18, 44], [-18, -30]), lane([-18, -30], [18, -30]),
       ...rows(PROJ_X, PROJ_Z.map((z) => z + 6.4), 18, 100), ...rows(CERT_X, CERT_Z.map((z) => z + 6.2), -18, -96),
-      lane([-18, -30], [-34, -39], [-54, -42]), lane([18, -30], [36, -40], [56, -43]), lane([18, 44], [20, 49]), lane([-18, 44], [-33, 44.5]),
+      lane([-18, -30], [-34, -39], [-54, -42]), lane([6, -30], [16, -33.5], [24, -39], [36, -41], [56, -43]), lane([16, -33.5], [18, -30]), lane([18, 44], [20, 49]), lane([-18, 44], [-33, 44.5]),
     ],
     pads, input: ui.input, toast: ui.toast, lap: 'That was the whole trip. Going round again.',
     place: (x, z, a) => helm.place(x, z, a),
-    state: () => ({ x: helm.x, y: 0, z: helm.z, a: helm.a, speed: helm.speed, base: helm.boat.spec.base, flies: false }),
-    open: (p) => p.run(), openSection: (id) => ui.section(id), isOpen: () => ui.paused, close: ui.close, text: ui.text, bar: ui.bar, runway() {},
+    state: () => ({ x: helm.x, y: helm.alt, z: helm.z, a: helm.a, speed: helm.speed, base: helm.boat.spec.base, flies: !!helm.boat.spec.flies, flying: helm.alt > 0 }),
+    open: (p) => p.run(), openSection: (id) => ui.section(id), isOpen: () => ui.paused, close: ui.close, text: ui.text, bar: ui.bar, runway: () => { helm.place(-18, 44, 0); snap(); },
   });
   function setAuto(on) {
     if (fishingTrip.on || fishingTrip.auto) { fishingTrip.setAuto(on); return; }
@@ -294,15 +306,16 @@ async function start() {
   /* ---- Frame ---- */
   function cameraGoal() {
     if (fishingTrip.on) { fishingTrip.view(gp, ga); return; }
-    const s = helm.boat.spec, tall = camera.aspect < 1 ? 1.25 : 1, { zoom, az } = ui.view;
+    const s = helm.boat.spec, narrow = camera.aspect < 1, tall = !narrow ? 1 : tour.on ? 0.95 : 1.25, { zoom, az } = ui.view; // auto play on a phone stays as close as on a desktop
     if (follow && ui.playing) {
       const a = helm.a + az, d = (8 + s.len * 0.9) * zoom * tall;
-      gp.set(helm.x + Math.sin(a) * d, 2.6 + d * 0.3, helm.z + Math.cos(a) * d);
-      ga.set(helm.x - Math.sin(a) * 6, 1.4, helm.z - Math.cos(a) * 6);
+      gp.set(helm.x + Math.sin(a) * d, helm.alt + 2.6 + d * 0.3, helm.z + Math.cos(a) * d);
+      ga.set(helm.x - Math.sin(a) * 6, helm.alt + 1.4, helm.z - Math.cos(a) * 6);
       return;
     }
-    const play = ui.playing, d = (play ? 27 + s.len * 0.4 : 34) * zoom * tall, el = play ? 0.36 : 0.2, a = az + (play ? 0.16 : 0.5 + Math.sin(time * 0.1) * 0.18);
-    ga.set(helm.x + helm.vx * 0.35 - (play || camera.aspect < 1 ? 0 : 7), play ? 1.6 : 2.6, helm.z - (play ? 7 : 5) + helm.vz * 0.35);
+    const play = ui.playing, far = 27 + s.len * 0.4, whole = narrow && tour.on ? Math.min(far * 1.25, (s.len * 1.15) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)) : 0; // a long ship still fits across
+    const d = Math.max((play ? far : 34) * tall, whole) * zoom, el = play ? 0.36 : 0.2, a = az + (play ? 0.16 : 0.5 + Math.sin(time * 0.1) * 0.18);
+    ga.set(helm.x + helm.vx * 0.35 - (play || camera.aspect < 1 ? 0 : 7), (play ? 1.6 : 2.6) + helm.alt, helm.z - (play ? 7 : 5) + helm.vz * 0.35);
     gp.set(ga.x + Math.sin(a) * Math.cos(el) * d, ga.y + Math.sin(el) * d, ga.z + Math.cos(a) * Math.cos(el) * d);
   }
   function snap() { cameraGoal(); camPos.copy(gp); camAt.copy(ga); }
@@ -312,7 +325,7 @@ async function start() {
     for (const f of floats) {
       const k = clamp((f.x - helm.x) * fx + (f.z - helm.z) * fz, -s.len * 0.42, s.len * 0.42);
       const dx = f.x - helm.x - fx * k, dz = f.z - helm.z - fz * k, d = Math.hypot(dx, dz) || 0.01, r = f.r + s.wid * 0.5;
-      if (d < r) {
+      if (d < r && helm.alt < 2) {
         const nx = dx / d, nz = dz / d, rel = Math.max(0, (helm.vx - f.vx) * nx + (helm.vz - f.vz) * nz);
         f.x += nx * (r - d); f.z += nz * (r - d);
         f.vx += nx * rel * 1.15 / f.heavy; f.vz += nz * rel * 1.15 / f.heavy; f.va += (Math.random() - 0.5) * rel * 0.35;
@@ -343,18 +356,19 @@ async function start() {
     const s = helm.boat.spec;
     boatShade(helm.x, helm.z, helm.a, s.wid * 1.7, s.len * 1.12);
     floatStep(dt);
+    rider.step(ui.playing && !fishingTrip.on, helm.x, helm.y + (s.tall || 2.5), helm.z);
     for (const g of bobbing) { const { x, z } = g.position; g.position.y = waveY(x, z, time); g.rotation.z = (waveY(x + 2, z, time) - waveY(x - 2, z, time)) / 5; }
     for (const b of litter) if (!b.got) { b.g.position.set(b.x, waveY(b.x, b.z, time) + 0.12, b.z); b.g.rotation.y = b.a + Math.sin(time * 0.5 + b.a) * 0.6; b.g.rotation.x = Math.sin(time * 1.3 + b.a) * 0.18; }
     if (ui.playing) {
       let near = null;
-      if (!fishingTrip.on) for (const q of pads) if (Math.hypot(q.x - helm.x, q.z - helm.z) < q.r) near = q;
+      if (!fishingTrip.on && helm.alt < 1) for (const q of pads) if (Math.hypot(q.x - helm.x, q.z - helm.z) < q.r) near = q;
       if (near !== pad) {
         pad = near;
         prompt.classList.toggle('is-on', !!pad);
         prompt.tabIndex = pad ? 0 : -1;
         if (pad) { promptText.textContent = pad.label; ui.sound.beep(660, 0, 0.09, 'sine', 0.1); }
       }
-      for (const b of litter) if (!b.got && Math.hypot(b.x - helm.x, b.z - helm.z) < 1.6 + s.len * 0.25) {
+      for (const b of litter) if (!b.got && helm.alt < 2 && Math.hypot(b.x - helm.x, b.z - helm.z) < 1.6 + Math.min(s.len, 13) * 0.25) {
         b.got = true; b.g.visible = false; cleaned++;
         $('.bugs b').textContent = cleaned;
         ui.sound.beep(784, 0, 0.09); ui.sound.beep(1175, 0.08, 0.15);
@@ -390,6 +404,6 @@ async function start() {
   snap();
   root.classList.add('is-ready');
   // Small hook for checking the page from the console
-  window.sanjuWater = { fishing: fishingTrip, travel, setBoat: pickBoat, setAuto, place: helm.place, step: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, state: () => ({ x: helm.x, z: helm.z, a: helm.a, speed: helm.speed, paused: ui.paused, pad: pad?.label ?? null, cleaned, auto: tour.where(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), pads: () => pads.map(({ x, z, label }) => ({ x, z, label })) };
+  window.sanjuWater = { fishing: fishingTrip, travel, setBoat: pickBoat, setAuto, place: helm.place, step: (n) => { for (let i = 0; i < n; i++) update(1 / 60); }, state: () => ({ x: helm.x, z: helm.z, a: helm.a, speed: helm.speed, alt: helm.alt, boat: helm.boat.spec.name, paused: ui.paused, pad: pad?.label ?? null, cleaned, auto: tour.where(), calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), pads: () => pads.map(({ x, z, label }) => ({ x, z, label })) };
 }
 start();

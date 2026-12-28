@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { C, DISPLAY, makeKit } from './kit.js';
+import { bake } from '../../world/src/extras.js';
 import { root, clamp, lerp, damp, LOW, reduceMotion } from './ui.js';
 
 const { smoothstep } = THREE.MathUtils;
@@ -20,7 +21,7 @@ export async function startRenderer(canvas) {
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { root.classList.add('no-webgl'); return null; }
   root.classList.add('has-webgl');
   await Promise.race([
-    Promise.all(['Aa', 'സ്വാഗതം'].map((t) => document.fonts.load(`800 40px ${DISPLAY}`, t))).catch(() => {}),
+    document.fonts.load(`800 40px ${DISPLAY}`, 'Aa').catch(() => {}),
     new Promise((r) => setTimeout(r, 2500)),
   ]);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 1.75));
@@ -310,6 +311,8 @@ export function makeSea(renderer, { islands, bank }) {
     g.position.set(x, y, z);
     g.rotation.y = a;
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    arm.userData.live = true;
+    bake(arm);
     scene.add(g);
     nets.push({ arm, p: nets.length * 2.1 });
   }
@@ -330,6 +333,7 @@ export function makeSea(renderer, { islands, bank }) {
     const body = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.9, 6).rotateX(-Math.PI / 2), white);
     const wing = (s) => { const w = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([[0, 0, -0.2], [s * 1.15, 0, 0.12], [0, 0, 0.3]].map((p) => new THREE.Vector3(...p))), white); w.geometry.computeVertexNormals(); g.add(w); return w; };
     g.add(body);
+    g.userData.live = true;
     scene.add(g);
     return { g, w: [wing(-1), wing(1)], r: 26 + i * 9, h: 9 + (i % 4) * 2.6, s: 0.1 + (i % 3) * 0.03, a: i * 1.9 };
   });
