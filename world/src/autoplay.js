@@ -2,7 +2,8 @@
  * Auto play for World mode: the vehicle tours the island by itself and opens what it stops at.
  *
  * On the ground it plans along the painted roads and steers with the same controls a visitor
- * has, so the physics stay real. The plane flies over each area instead of stopping at every board.
+ * has, so the physics stay real. It keeps to the road (it aims at a point further along the
+ * road, not across the grass) and goes to the nearest board it has not shown yet. The plane flies over each area instead of stopping at every board.
  *
  * makeAutoplay(io) returns { on, start, stop, jump, step }. world.js calls step() every frame.
  */
@@ -64,6 +65,7 @@ export function makeAutoplay(io) {
   let stop = null, path = [], at = 0;
   let wait = 0, still = 0, back = 0, backTurn = 0, forward = 0, tries = 0, leaving = false;
   let reading = 0, held = false, opened = false;
+  let prefer = null, last = null; // the part picked in Places comes first; the board just shown is not shown again straight away
 
   const clear = () => { for (const k of Object.keys(input)) input[k] = 0; };
   const done = (kind) => pads.every((p) => p.kind !== kind || seen.has(p));
@@ -82,14 +84,27 @@ export function makeAutoplay(io) {
     for (const q of pads) if (q === p || (q.kind === p.kind && (p.air || ONCE.includes(p.kind)))) seen.add(q);
   }
 
-  /* Choose the nearest unseen stop of the current part, by road */
+  /* The next board: the nearest one not shown yet, by road, so it never drives past one it still has to show */
+  function nextStop(dist) {
+    const score = (p) => { const n = map.near(p); return dist[n] + hyp(map.nodes[n], p); };
+    let left = pads.filter((p) => p.kind && !seen.has(p));
+    if (!left.length) {
+      seen.clear();
+      first = 0;
+      prefer = null;
+      io.toast(io.lap || 'That was the whole island. Going round again.');
+      left = pads.filter((p) => p.kind && p !== last && !(last && ONCE.includes(last.kind) && p.kind === last.kind));
+    }
+    if (prefer) {
+      const mine = left.filter((p) => p.kind === prefer);
+      if (mine.length) left = mine; else prefer = null;
+    }
+    return left.sort((a, b) => score(a) - score(b))[0];
+  }
+
   function plan(s, keep) {
     const from = map.near(s), { dist, back: prev } = map.ways(from);
-    if (!keep || !stop || stop.air) {
-      const kind = nextKind();
-      const score = (p) => { const n = map.near(p); return dist[n] + hyp(map.nodes[n], p); };
-      stop = pads.filter((p) => p.kind === kind && !seen.has(p)).sort((a, b) => score(a) - score(b))[0];
-    }
+    if (!keep || !stop || stop.air) stop = nextStop(dist);
     path = [];
     for (let n = map.near(stop); n >= 0; n = prev[n]) path.unshift(map.nodes[n]);
     path.push(stop);
@@ -101,6 +116,7 @@ export function makeAutoplay(io) {
   function visit() {
     const p = stop;
     mark(p);
+    if (!p.air) last = p;
     stop = null;
     held = false;
     opened = true;
@@ -125,7 +141,17 @@ export function makeAutoplay(io) {
     if (hyp(path[at], s) > 13) { plan(s, true); if (hyp(path[0], s) > 13) { const n = path[0]; io.place(n.x, n.z, s.a); return; } }
     let left = hyp(path[at], s);
     for (let i = at + 1; i < path.length; i++) left += hyp(path[i], path[i - 1]);
-    const ahead = (d) => { let i = at; while (i < path.length - 1 && hyp(path[i], s) < d) i++; return path[i]; };
+    // The point d metres further along the road. Measured along the road, not in a straight line
+    // from the vehicle, which on a bend would be across the grass.
+    const ahead = (d) => {
+      for (let i = at; i < path.length - 1; i++) {
+        const seg = hyp(path[i], path[i + 1]);
+        if (seg >= d) { const t = d / seg; return { x: path[i].x + (path[i + 1].x - path[i].x) * t, z: path[i].z + (path[i + 1].z - path[i].z) * t }; }
+        d -= seg;
+      }
+      return path[path.length - 1];
+    };
+    const off = hyp(path[at], s); // how far off the road it is
     const angleTo = (p) => wrap(Math.atan2(-(p.x - s.x), -(p.z - s.z)) - s.a);
 
     if (hyp(stop, s) < 1.4 || (at >= path.length - 1 && hyp(stop, s) < stop.r - 0.7)) {
@@ -135,7 +161,8 @@ export function makeAutoplay(io) {
       return;
     }
 
-    const look = clamp(3 + s.base * 0.4 + Math.abs(v) * 0.35, 4, 9), aim = ahead(look), ang = angleTo(aim);
+    // Off the road: aim at a nearer point so it comes straight back onto it
+    const look = clamp(3 + s.base * 0.4 + Math.abs(v) * 0.3, 3.5, 7) * (off > 2.5 ? 0.6 : 1), aim = ahead(look), ang = angleTo(aim);
     // Facing the wrong way, or up against something: back up and turn, like anyone would
     if (back > 0) {
       still = 0;
@@ -157,7 +184,8 @@ export function makeAutoplay(io) {
     if (turn > 0) input.left = turn; else input.right = -turn;
 
     const bend = Math.max(Math.abs(ang), Math.abs(angleTo(ahead(look + 5))));
-    const want = Math.min(11.5 * (1 - 0.68 * clamp(bend / 0.9, 0, 1)), Math.sqrt(2 * 4 * Math.max(0, left - 0.8)) + 0.8);
+    let want = Math.min(10.5 * (1 - 0.7 * clamp(bend / 0.8, 0, 1)), Math.sqrt(2 * 4 * Math.max(0, left - 0.8)) + 0.8);
+    if (off > 2.5) want = Math.min(want, 5); // slow until it is back on the road
     if (v < want) input.up = clamp((want - v) / 2, 0.15, 1);
     else if (v > want + 0.7) input.brake = clamp((v - want) / 8, 0.08, 0.6);
 
@@ -202,6 +230,7 @@ export function makeAutoplay(io) {
       const i = ORDER.indexOf(kind);
       if (i < 0) return;
       first = i;
+      prefer = kind;
       for (const p of pads) if (p.kind === kind) seen.delete(p);
     },
     hold() { held = true; },

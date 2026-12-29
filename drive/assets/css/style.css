@@ -134,10 +134,9 @@ html::-webkit-scrollbar-thumb {
 
 .sky-fallback {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   z-index: -1;
-  background:
-    radial-gradient(120% 60% at 50% 100%, rgba(255, 122, 69, 0.35), transparent 60%),
+  background: radial-gradient(120% 60% at 50% 100%, rgba(255, 122, 69, 0.35), transparent 60%),
     radial-gradient(80% 60% at 80% 10%, rgba(124, 92, 255, 0.28), transparent 70%),
     linear-gradient(#07060e, #140d2a 60%, #2a1030);
 }
@@ -152,7 +151,7 @@ html::-webkit-scrollbar-thumb {
    -------------------------------------------------------------------------- */
 .loader {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   z-index: 60;
   display: grid;
   place-content: center;
@@ -207,7 +206,7 @@ html::-webkit-scrollbar-thumb {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px clamp(14px, 3vw, 32px);
+  padding: 14px 14px; padding: 14px clamp(14px, 3vw, 32px);
   background: linear-gradient(rgba(7, 6, 14, 0.85), rgba(7, 6, 14, 0));
   pointer-events: none;
 }
@@ -268,9 +267,9 @@ html::-webkit-scrollbar-thumb {
 .trip {
   position: fixed;
   z-index: 35;
-  right: clamp(14px, 2vw, 28px);
+  right: 14px; right: clamp(14px, 2vw, 28px);
   top: 50%;
-  height: min(56vh, 460px);
+  height: 56vh; height: min(56vh, 460px);
   width: 34px;
   transform: translateY(-50%);
 }
@@ -316,7 +315,7 @@ html::-webkit-scrollbar-thumb {
 
 .trip-stops {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
 }
 
 .trip-stops li {
@@ -337,7 +336,7 @@ html::-webkit-scrollbar-thumb {
 .trip-stops a::before {
   content: "";
   position: absolute;
-  inset: 8px;
+  top: 8px; right: 8px; bottom: 8px; left: 8px; inset: 8px;
   border-radius: 50%;
   background: var(--bg);
   border: 2px solid var(--muted);
@@ -386,7 +385,7 @@ html::-webkit-scrollbar-thumb {
 .dash {
   position: fixed;
   z-index: 38;
-  right: clamp(64px, 6vw, 92px);
+  right: 64px; right: clamp(64px, 6vw, 92px);
   bottom: 22px;
   display: flex;
   align-items: center;
@@ -431,7 +430,7 @@ html::-webkit-scrollbar-thumb {
 
 .speedo-read {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   display: grid;
   place-content: center;
   text-align: center;
@@ -539,7 +538,7 @@ html::-webkit-scrollbar-thumb {
 .arrow-pad {
   position: fixed;
   z-index: 38;
-  right: clamp(64px, 6vw, 92px);
+  right: 64px; right: clamp(64px, 6vw, 92px);
   bottom: 132px;
   display: flex;
   flex-direction: column;
@@ -602,7 +601,7 @@ html::-webkit-scrollbar-thumb {
 .stop {
   position: relative;
   min-height: 100vh;
-  padding: 16vh clamp(16px, 4vw, 64px) 10vh;
+  padding: 16vh 16px 10vh; padding: 16vh clamp(16px, 4vw, 64px) 10vh;
   display: flex;
   align-items: flex-start;
 }
@@ -637,8 +636,8 @@ html::-webkit-scrollbar-thumb {
 
 .card {
   pointer-events: auto;
-  width: min(500px, 44vw);
-  padding: clamp(22px, 2.4vw, 32px);
+  width: 44vw; width: min(500px, 44vw);
+  padding: 22px; padding: clamp(22px, 2.4vw, 32px);
   border-radius: var(--radius);
   background: var(--panel);
   border: 1px solid var(--line);
@@ -648,7 +647,7 @@ html::-webkit-scrollbar-thumb {
 }
 
 .card-wide {
-  width: min(600px, 46vw);
+  width: 46vw; width: min(600px, 46vw);
 }
 
 .js .card {
@@ -684,11 +683,11 @@ html::-webkit-scrollbar-thumb {
 }
 
 .card h1 {
-  font-size: clamp(34px, 4vw, 48px);
+  font-size: 34px; font-size: clamp(34px, 4vw, 48px);
 }
 
 .card h2 {
-  font-size: clamp(26px, 2.6vw, 34px);
+  font-size: 26px; font-size: clamp(26px, 2.6vw, 34px);
   margin-bottom: 16px;
 }
 
@@ -1306,7 +1305,7 @@ html::-webkit-scrollbar-thumb {
 /* Lightbox */
 .lightbox {
   margin: auto;
-  max-width: min(92vw, 1000px);
+  max-width: 92vw; max-width: min(92vw, 1000px);
   max-height: 90vh;
   padding: 14px;
   border: 1px solid var(--line);
@@ -1501,7 +1500,7 @@ html::-webkit-scrollbar-thumb {
   .stop-start {
     align-items: flex-start;
     padding-top: 46vh;
-    padding-top: 46svh;
+    padding-top: 46vh; padding-top: 46svh;
   }
 
   .gap {

@@ -47,6 +47,17 @@ jobs:
           flutter create --platforms=android --org com.sanjuantony --project-name portfolio .
           rm -rf test
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Rebuild the 3D, Drive, World and Water bundles
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
       - name: Bundle the website and configure Android
         run: node tools/prepare-flutter-app.mjs
 

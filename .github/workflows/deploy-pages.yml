@@ -1,0 +1,68 @@
+name: Deploy to GitHub Pages
+
+# Builds the 3D, Drive, World and Water bundles from their sources and publishes the site.
+# One-time setup: Settings -> Pages -> Build and deployment -> Source: "GitHub Actions".
+# All links in the site are relative, so it works at https://<user>.github.io/<repo>/ as well as on a custom domain.
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install build tools
+        run: npm ci --no-audit --no-fund
+
+      - name: Build the 3D, Drive, World and Water bundles
+        run: npm run build
+
+      - name: Collect the files to publish
+        run: |
+          mkdir -p _site
+          rsync -a ./ _site/ \
+            --exclude '.git' --exclude '.github' --exclude 'node_modules' --exclude '_site' \
+            --exclude 'flutter_app' --exclude 'tools' --exclude 'apk-build'
+          touch _site/.nojekyll
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -108,7 +108,7 @@ html::-webkit-scrollbar-thumb {
    -------------------------------------------------------------------------- */
 #scene {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   width: 100%;
   height: 100%;
   z-index: 0;
@@ -118,18 +118,17 @@ html::-webkit-scrollbar-thumb {
 
 .bg-glow {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(40vmax 40vmax at 85% 10%, rgba(124, 92, 255, 0.16), transparent 60%),
+  background: radial-gradient(40vmax 40vmax at 85% 10%, rgba(124, 92, 255, 0.16), transparent 60%),
     radial-gradient(35vmax 35vmax at 5% 90%, rgba(255, 61, 139, 0.12), transparent 60%),
     radial-gradient(30vmax 30vmax at 50% 50%, rgba(255, 122, 69, 0.05), transparent 70%);
 }
 
 .bg-vignette {
   position: fixed;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   z-index: 0;
   pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 55%, rgba(3, 2, 8, 0.65) 100%);
@@ -161,7 +160,7 @@ html::-webkit-scrollbar-thumb {
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
-  width: min(1200px, calc(100% - 28px));
+  width: calc(100% - 28px); width: min(1200px, calc(100% - 28px));
   height: 60px;
   display: flex;
   align-items: center;
@@ -324,7 +323,7 @@ html::-webkit-scrollbar-thumb {
    Layout primitives
    -------------------------------------------------------------------------- */
 .container {
-  width: min(1200px, calc(100% - 40px));
+  width: calc(100% - 40px); width: min(1200px, calc(100% - 40px));
   margin: 0 auto;
 }
 
@@ -359,7 +358,7 @@ html::-webkit-scrollbar-thumb {
 .section-title {
   margin-top: 14px;
   font-family: var(--font-display);
-  font-size: clamp(34px, 5vw, 58px);
+  font-size: 34px; font-size: clamp(34px, 5vw, 58px);
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.025em;
@@ -473,7 +472,7 @@ html::-webkit-scrollbar-thumb {
    -------------------------------------------------------------------------- */
 .hero {
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: 100vh; min-height: 100svh;
   display: grid;
   grid-template-columns: 1.05fr 0.95fr;
   align-items: center;
@@ -512,7 +511,7 @@ html::-webkit-scrollbar-thumb {
 .hero h1 {
   margin: 22px 0 18px;
   font-family: var(--font-display);
-  font-size: clamp(48px, 8.2vw, 108px);
+  font-size: 48px; font-size: clamp(48px, 8.2vw, 108px);
   font-weight: 700;
   line-height: 0.94;
   letter-spacing: -0.04em;
@@ -530,7 +529,7 @@ html::-webkit-scrollbar-thumb {
 .hero-role {
   min-height: 1.7em;
   font-family: var(--font-mono);
-  font-size: clamp(16px, 2vw, 20px);
+  font-size: 16px; font-size: clamp(16px, 2vw, 20px);
   color: var(--text);
 }
 
@@ -595,7 +594,7 @@ html::-webkit-scrollbar-thumb {
 .no-webgl .hero-visual::before {
   content: "";
   position: absolute;
-  inset: 16%;
+  top: 16%; right: 16%; bottom: 16%; left: 16%; inset: 16%;
   border-radius: 50%;
   background: radial-gradient(circle at 32% 30%, #ffc3a3 0%, var(--ember) 18%, var(--rose) 45%, var(--violet) 80%);
   box-shadow: 0 0 120px rgba(255, 61, 139, 0.45);
@@ -781,7 +780,7 @@ html::-webkit-scrollbar-thumb {
 }
 
 .about-body {
-  padding: clamp(24px, 4vw, 40px);
+  padding: 24px; padding: clamp(24px, 4vw, 40px);
 }
 
 .about-body h3 {
@@ -1162,7 +1161,7 @@ a.contact-chip:hover {
   /* soft light that follows the cursor */
   content: "";
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0; inset: 0;
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
@@ -1370,7 +1369,7 @@ a.contact-chip:hover {
 .lightbox {
   margin: auto;
   padding: 0;
-  max-width: min(1100px, 94vw);
+  max-width: 94vw; max-width: min(1100px, 94vw);
   max-height: 94vh;
   border: 0;
   color: var(--text);
@@ -1420,7 +1419,7 @@ a.contact-chip:hover {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
   gap: 36px;
-  padding: clamp(28px, 5vw, 56px);
+  padding: 28px; padding: clamp(28px, 5vw, 56px);
   overflow: hidden;
 }
 
@@ -1438,7 +1437,7 @@ a.contact-chip:hover {
 
 .contact-card h2 {
   font-family: var(--font-display);
-  font-size: clamp(32px, 4.6vw, 54px);
+  font-size: 32px; font-size: clamp(32px, 4.6vw, 54px);
   line-height: 1.05;
   letter-spacing: -0.025em;
 }
@@ -1599,7 +1598,7 @@ a.contact-line:hover {
    -------------------------------------------------------------------------- */
 .support {
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: 100vh; min-height: 100svh;
   display: grid;
   place-items: center;
   padding: 40px 18px;
@@ -1608,7 +1607,7 @@ a.contact-line:hover {
 .support-card {
   width: 100%;
   max-width: 540px;
-  padding: clamp(30px, 6vw, 48px);
+  padding: 30px; padding: clamp(30px, 6vw, 48px);
   text-align: center;
 }
 
@@ -1631,7 +1630,7 @@ a.contact-line:hover {
 
 .support-card h1 {
   font-family: var(--font-display);
-  font-size: clamp(30px, 6vw, 40px);
+  font-size: 30px; font-size: clamp(30px, 6vw, 40px);
   letter-spacing: -0.02em;
 }
 

@@ -1355,13 +1355,15 @@ async function start() {
   let playing = false;
   let paused = false; // a dialog is open
   let night = 0, nightTo = 0;
-  let chase = false;
+  // Follow camera by default: the arrows move the vehicle and the camera stays behind it.
+  // The camera button switches to the free camera, where the mouse or a finger turns the view.
+  let chase = true;
   let inside = false, lookYaw = 0; // driver's seat camera, and how far the head is turned
   let lights = false, lightAmt = 0;
   let indicating = false, blinkOn = false;
   let pad = null;
   let squashed = 0, strike = 0, goalCool = 0, air = 0, flipT = 0, stuckT = 0, steer = 0;
-  let azimuth = 0.24, zoom = 1, speed = 0;
+  let azimuth = 0.24, camTilt = 0.68, zoom = 1, speed = 0;
   const camPos = new THREE.Vector3(), camAt = new THREE.Vector3();
 
   function place(x, z, a = 0) {
@@ -1463,7 +1465,8 @@ async function start() {
   }
   $('.hud').addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // One finger or the mouse on the scene: turn the camera. Wheel or two fingers: zoom.
+  // Free camera only: one finger or the mouse on the scene turns and tilts the camera.
+  // Follow camera: dragging does nothing, so a slip of the finger never swings the view. Wheel or two fingers: zoom.
   const touches = new Map();
   let pinch = 0;
   const spread = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -1476,12 +1479,15 @@ async function start() {
   canvas.addEventListener('pointermove', (e) => {
     const t = touches.get(e.pointerId);
     if (!t) return;
-    const dx = e.clientX - t.x;
+    const dx = e.clientX - t.x, dy = e.clientY - t.y;
     t.x = e.clientX;
     t.y = e.clientY;
     if (touches.size === 1) {
       if (inside) lookYaw = clamp(lookYaw + dx * 0.005, -1.5, 1.5);
-      else azimuth = clamp(azimuth - dx * 0.006, -1.1, 1.1);
+      else if (!chase) {
+        azimuth -= dx * 0.006;
+        camTilt = clamp(camTilt + dy * 0.004, 0.25, 1.35);
+      }
     } else if (touches.size === 2) {
       const d = spread();
       if (pinch > 0 && d > 0) zoom = clamp((zoom * pinch) / d, 0.6, 1.9);
@@ -1566,7 +1572,9 @@ async function start() {
   function toggleCamera() {
     if (inside) toggleInside();
     chase = !chase;
-    press('.btn-cam', chase);
+    press('.btn-cam', !chase);
+    root.classList.toggle('is-free-cam', !chase);
+    toast(chase ? 'Follow camera: it stays behind you.' : 'Free camera: drag to look around.');
   }
   function seat(c, on) {
     for (const p of c.hide) p.visible = !on;
@@ -1575,7 +1583,6 @@ async function start() {
   }
   function toggleInside() {
     inside = !inside;
-    if (inside && chase) { chase = false; press('.btn-cam', false); }
     press('.btn-inside', inside);
     document.documentElement.classList.toggle('is-inside', inside);
     lookYaw = 0;
@@ -2020,7 +2027,7 @@ async function start() {
       at.copy(p).addScaledVector(fwd, 5).add(v3.set(0, 1, 0));
       return;
     }
-    const d = (playing ? 37 : 46) * zoom * tall, el = playing ? 0.68 : 0.5;
+    const d = (playing ? 37 : 46) * zoom * tall, el = playing ? camTilt : 0.5;
     const az = playing || reduceMotion ? azimuth : azimuth + Math.sin(performance.now() * 0.00012) * 0.35;
     at.set(p.x - (playing || camera.aspect < 1 ? 0 : 8), 0.8, p.z - (playing ? 5 : 11));
     if (sky.on) at.y += Math.max(0, p.y - 1.1);

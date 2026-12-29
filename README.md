@@ -1,6 +1,6 @@
 # Sanju Antony — Portfolio
 
-Static portfolio site (HTML, CSS, JavaScript) in six looks: light, dark, 3D, Drive, World and Water. No build step is needed to deploy it.
+Static portfolio site (HTML, CSS, JavaScript) in six looks: light, dark, 3D, Drive, World and Water. GitHub Actions builds and publishes it, so you only push the sources.
 
 - `index.html` — light theme (home page)
 - `night-mode/index.html` — dark theme
@@ -13,14 +13,17 @@ Static portfolio site (HTML, CSS, JavaScript) in six looks: light, dark, 3D, Dri
 ## Deploy on GitHub Pages
 
 1. Push this folder to a GitHub repository (the files must sit at the repository root).
-2. In the repository: **Settings → Pages → Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`.
-3. The site appears at `https://<username>.github.io/<repository>/`.
+2. In the repository: **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions** (one time).
+3. Every push to `main` runs **Deploy to GitHub Pages** (`.github/workflows/deploy-pages.yml`): it rebuilds the 3D, Drive, World and Water bundles from their sources and publishes the site.
+4. The site appears at `https://<username>.github.io/<repository>/`.
+
+The bundles are built for older browsers too (ES2017, so old Android Chrome / WebView works), and `assets/js/legacy.js` fills in the few newer browser features they use. Phones whose browser has no WebGL 2 get the same profile as a normal page, with a short note saying why.
 
 All links are relative, so the site works from any repository name or custom domain. The empty `.nojekyll` file tells GitHub Pages to serve the files as they are.
 
 GitHub Pages runs on Linux, where file names are case-sensitive: `Logo.PNG` and `logo.png` are different files there, even though Windows and macOS treat them as one. Two workflows run on every push to `main`:
 
-- **Check site** (`.github/workflows/check-site.yml`) rebuilds the 3D, Drive, World and Water bundles and fails if a committed bundle is older than its source. It also fails if any page or stylesheet links to a local file that does not exist with the exact same letter case.
+- **Check site** (`.github/workflows/check-site.yml`) rebuilds the 3D, Drive, World and Water bundles and warns if a committed bundle is older than its source. It also fails if any page or stylesheet links to a local file that does not exist with the exact same letter case.
 - **Build Android APK (Flutter)** (`.github/workflows/build-apk.yml`) builds the Android app and attaches `sanju-antony-portfolio.apk` to the run (Actions → the run → Artifacts).
 
 ## Android app (Flutter)
