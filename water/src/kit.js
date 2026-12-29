@@ -150,7 +150,9 @@ export function makeKit(maxAniso) {
       x2.fillStyle = pic ? '#ffffff' : accent;
       x2.fillRect(t, t, bw, bh);
       if (pic) {
-        const s = (contain ? Math.min : Math.max)((contain ? bw * 0.7 : bw) / pic.width, (contain ? bh * 0.8 : bh) / pic.height);
+        // A portrait photo on a wide board fits its height, so the whole head shows instead of a cropped strip
+        const tall = !contain && pic.height > pic.width;
+        const s = tall ? bh / pic.height : (contain ? Math.min : Math.max)((contain ? bw * 0.7 : bw) / pic.width, (contain ? bh * 0.8 : bh) / pic.height);
         const pw = pic.width * s, ph = pic.height * s;
         x2.save();
         x2.beginPath(); x2.rect(t, t, bw, bh); x2.clip();

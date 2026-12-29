@@ -89,7 +89,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .bugs { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 58px); right: var(--edge); height: 42px; padding: 0 14px; display: flex; align-items: center; background: var(--red); color: #fff; border-radius: 8px; font-variant-numeric: tabular-nums; white-space: pre; }
 .bugs b { margin-left: 4px; }
 .bugs em { font-style: normal; }
-.map { position: absolute; right: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); width: clamp(180px, 21vw, 270px); height: auto; aspect-ratio: 1; border: 5px solid var(--cream); border-radius: 50%; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.map { position: absolute; right: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); width: clamp(230px, 26vw, 340px); height: auto; aspect-ratio: 1; border: 5px solid var(--cream); box-shadow: 0 4px 14px rgb(31 26 23 / .25); border-radius: 50%; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .speed { position: absolute; left: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); padding: 4px 16px 2px; background: var(--ink); color: var(--cream); border-radius: 8px; }
 .speed b { display: inline-block; min-width: 1.6em; font-size: 30px; line-height: 1.25; color: var(--yellow); font-variant-numeric: tabular-nums; }
 .prompt { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 44px); display: flex; align-items: center; gap: 14px; width: max-content; max-width: min(460px, calc(100vw - 32px)); padding: 11px 14px 10px 20px; background: var(--yellow); border: 0; border-radius: 8px; font-size: 19px; line-height: 1.2; text-align: left; transform: translate(-50%, 24px); opacity: 0; visibility: hidden; transition: transform .2s, opacity .2s, visibility .2s; }
@@ -99,6 +99,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .has-webgl .toast { display: block; position: fixed; z-index: 6; top: 21%; left: 50%; max-width: calc(100vw - 32px); padding: 9px 20px 7px; background: var(--ink); color: var(--cream); border-radius: 8px; font-size: 20px; font-weight: 800; line-height: 1.25; text-align: center; transform: translate(-50%, -10px); opacity: 0; transition: transform .2s, opacity .2s; pointer-events: none; }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .speed { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 122px); }
+.is-inside .speed { display: none; } /* the dashboard shows the speed */
 
 /* Activity Ground: the job in hand, with an arrow to the next place */
 .job { position: absolute; right: var(--edge); top: calc(max(14px, env(safe-area-inset-top)) + 110px); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 12px; width: 300px; padding: 8px 10px 9px 14px; background: var(--ink); color: var(--cream); border-radius: 10px; line-height: 1.25; }
@@ -113,7 +114,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 .job-bar { grid-column: 1 / -1; height: 6px; margin-top: 7px; background: rgb(255 243 214 / .2); border-radius: 3px; overflow: hidden; }
 .job-bar i { display: block; height: 100%; background: var(--yellow); transform: scaleX(0); transform-origin: left; transition: transform .2s; }
 @media (max-width: 760px) { /* between the small buttons and the map */
-  .job { left: calc(var(--edge) + 42px); right: calc(var(--edge) + 124px); top: calc(max(14px, env(safe-area-inset-top)) + 160px); width: auto; padding: 7px 8px 8px 10px; gap: 0 8px; }
+  .job { left: calc(var(--edge) + 42px); right: calc(var(--edge) + 160px); top: calc(max(14px, env(safe-area-inset-top)) + 160px); width: auto; padding: 7px 8px 8px 10px; gap: 0 8px; }
   .job span { font-size: 14px; } .job small { font-size: 13px; }
   .job-needle { font-size: 18px; }
   .job-quit { width: 30px; height: 30px; }
@@ -128,6 +129,8 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 /* Rickshaw buttons: compact icon-only controls for lights, indicator, horn, inside view */
 .gear { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 5px; transform: translateX(-50%); }
 .gear button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; background: rgb(255 243 214 / .84); border: 0; border-radius: 8px; }
+/* 4L and the lock: Jeep only */
+.gear b { font-size: 13px; line-height: 1; letter-spacing: -.02em; }
 .gear i { font-size: 14px; }
 .gear button:hover { background: #fff; }
 .gear button:active, .gear button[aria-pressed="true"] { background: var(--ink); color: var(--yellow); }
@@ -160,21 +163,28 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .gear button { width: 34px; height: 34px; background: rgb(255 243 214 / .78); }
   .gear i { font-size: 14px; }
   .speed { display: none; }
-  .map { width: 116px; height: 116px; border-width: 4px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 112px); }
+  .map { width: 170px; height: 170px; border-width: 4px; bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 112px); }
   .prompt { bottom: calc(var(--low) + var(--b) * 2 + 16px); }
 }
 @media (max-width: 620px) {
   .brand span, .btn-tidy, .bugs em { display: none; }
   .brand { padding: 4px; }
   .tool { min-width: 40px; padding: 0 10px; }
-  .toast { top: 40%; }
+  .has-webgl .toast { top: 44%; } /* clear of the buttons and the map */
   .intro-card { padding: 20px 20px 18px; border-width: 8px; }
   .intro-card h1 { font-size: 30px; }
 }
-@media (pointer: coarse) and (max-width: 620px) {
-  .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 236px); height: 36px; }
+@media (pointer: coarse) and (max-width: 620px) { /* phone upright: a small map in the corner beside the second row of buttons, so the road, the signs and the photo stay clear (tap it to enlarge) */
+  .map { width: 112px; height: 112px; top: calc(max(14px, env(safe-area-inset-top)) + 112px); }
+  .bugs { top: calc(max(14px, env(safe-area-inset-top)) + 113px); right: calc(var(--edge) + 120px); height: 36px; padding: 0 10px; }
+  .btn-auto { font-size: 0; gap: 0; }
+  .btn-auto i { font-size: 16px; }
 }
+/* Driving from inside: the map moves up out of the windscreen and off the dashboard */
+.is-inside .hud .map:not(.is-big) { top: calc(max(14px, env(safe-area-inset-top)) + 112px); bottom: auto; width: 180px; height: 180px; }
+@media (pointer: coarse), (max-width: 760px) { .is-inside .hud .map:not(.is-big) { width: 112px; height: 112px; } }
 @media (max-height: 520px) {
+  .has-webgl .toast { top: 48%; }
   .has-webgl .intro { padding-top: 62px; padding-bottom: 12px; }
   .intro-card { width: min(600px, 100%); padding: 14px 18px; border-width: 6px; line-height: 1.35; }
   .intro-card h1 { font-size: 26px; margin-bottom: 6px; }
@@ -182,11 +192,11 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
   .keys-touch { margin: 6px 0 12px; }
   .start-btn { padding: 9px 20px 7px; }
   .places { columns: 2; width: 340px; }
-  .map { width: 92px; height: 92px; top: calc(max(14px, env(safe-area-inset-top)) + 108px); }
+  .map { width: 118px; height: 118px; top: calc(max(14px, env(safe-area-inset-top)) + 108px); }
 }
 /* Narrow desktop window: the mini buttons move to the left edge, clear of the road */
 @media (pointer: fine) and (max-width: 760px) {
-  .map { width: 120px; height: 120px; }
+  .map { width: 170px; height: 170px; }
   .gear { left: var(--edge); top: calc(max(14px, env(safe-area-inset-top)) + 112px); bottom: auto; flex-direction: column; transform: none; }
   .prompt { bottom: 150px; }
 }
@@ -205,7 +215,7 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 }
 @media (pointer: coarse) and (max-height: 385px) {
   .hud { --b: 52px; }
-  .map { right: calc(var(--edge) + 128px); }
+  .map { right: calc(var(--edge) + 128px); width: 100px; height: 100px; }
 }
 /* The map, enlarged by a click or tap */
 .hud .map.is-big { z-index: 3; inset: 50% auto auto 50%; width: min(88vw, 82dvh, 640px); height: auto; transform: translate(-50%, -50%); }
@@ -285,3 +295,17 @@ html:not(.is-ready) .start-btn { pointer-events: none; opacity: .75; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Vehicle and boat pickers: a titled menu with a short role tag and the key for each one */
+.picker { width: 236px; padding: 8px; box-shadow: 0 8px 24px rgb(31 26 23 / .22); }
+.picker-title { padding: 4px 10px 8px; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--soft, #6b5f55); }
+.picker button { gap: 10px; padding: 7px 8px; }
+.picker button i { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: rgb(12 122 88 / .12); }
+.picker button:hover i { background: rgb(31 26 23 / .1); }
+.picker [aria-pressed="true"] i { background: rgb(255 194 26 / .18); }
+.pick-name { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.pick-name small { font-size: 11px; font-weight: 600; opacity: .62; text-transform: lowercase; }
+.picker kbd { margin-left: auto; min-width: 22px; padding: 2px 6px; font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.3; text-align: center; border-radius: 5px; background: rgb(31 26 23 / .08); color: inherit; box-shadow: inset 0 -1px 0 rgb(31 26 23 / .18); }
+.picker [aria-pressed="true"] kbd { background: rgb(255 194 26 / .2); box-shadow: none; }
+@media (pointer: coarse) { .picker kbd { display: none; } }
+@media (max-height: 520px) { .picker { width: 380px; } .picker-title { column-span: all; } }

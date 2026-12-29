@@ -10,7 +10,7 @@ import { waveY } from './sea.js';
 import { bake } from '../../world/src/extras.js';
 import { buildBig } from './fleet.js';
 
-/* base works like a wheelbase: longer boats turn wider. tall is where the name board floats. */
+/* base works like a wheelbase: longer boats turn wider. tall is how high the boat stands. */
 export const BOATS = {
   vallam: { name: 'country boat', len: 8, wid: 1.5, base: 3, top: 10, boostTop: 15, acc: 5, tone: 0.8, plane: 0.03, horn: 1 },
   speedboat: { name: 'speedboat', len: 6.4, wid: 2.3, base: 3, top: 17, boostTop: 27, acc: 9, tone: 1.35, plane: 0.11, horn: 1.15 },
@@ -64,6 +64,8 @@ export function buildBoat(kind, sea) {
     for (const k of [-1, 1]) { const a = box(p, 0.1, 0.1, reach, shirt, k * 0.25, b + 0.38, -reach / 2); a.rotation.x = 0.25; }
     p.position.set(x, y, z);
     g.add(p);
+    // The helm view looks out from the helmsman's eyes: the first person aboard, or whoever stands at the wheel
+    if (!g.userData.eye || (stand && !g.userData.stood)) { g.userData.eye = new THREE.Vector3(x, y + b + 0.82, z - 0.14); g.userData.stood = stand; }
     return p;
   };
   const motor = (z, y, big = 1) => { box(g, 0.34 * big, 0.5 * big, 0.42 * big, ink, 0, y, z); box(g, 0.36 * big, 0.1, 0.44 * big, C.red, 0, y + 0.18 * big, z, false); cyl(g, 0.06, 0.05, 0.9, '#8f9496', 0, y - 0.6, z + 0.06, 8); };

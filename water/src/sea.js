@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { C, DISPLAY, makeKit } from './kit.js';
-import { bake } from '../../world/src/extras.js';
+import { bake, mapLabel } from '../../world/src/extras.js';
 import { root, clamp, lerp, damp, LOW, reduceMotion } from './ui.js';
 
 const { smoothstep } = THREE.MathUtils;
@@ -415,8 +415,7 @@ export function makeSea(renderer, { islands, bank }) {
     blob(0, 0, bank, 0.4, true); q.fillStyle = '#1f8f92'; q.fill(); q.lineWidth = size * 0.012; q.strokeStyle = C.sand; q.stroke();
     for (const o of islands) { blob(o.x, o.z, o.r, o.s); q.fillStyle = C.grass; q.fill(); q.lineWidth = size * 0.01; q.stroke(); }
     for (const d of dots) { q.fillStyle = d.c; q.fillRect(P(d.x) - size * 0.014, P(d.z) - size * 0.006, size * 0.028, size * 0.012); }
-    q.font = `800 ${size * 0.058}px ${DISPLAY}`; q.textAlign = 'center'; q.lineJoin = 'round'; q.lineWidth = size * 0.017; q.strokeStyle = C.cream; q.fillStyle = C.ink;
-    for (const [text, x, z] of names) { q.strokeText(text, P(x), P(z)); q.fillText(text, P(x), P(z)); }
+    for (const [text, x, z] of names) mapLabel(q, text, P(x), P(z), size * 0.05, DISPLAY);
     return { c, P };
   }
   function drawMap(g, base, boat, marks = []) {

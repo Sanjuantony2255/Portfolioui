@@ -417,29 +417,42 @@ header .navbar ul li a.active::after {
 }
 
 .home .image {
-  flex: 0 1 38rem;
-  width: 38rem;
-  height: 38rem;
-  border-radius: 1.6rem;
+  flex: 0 0 36rem;
+  width: 36rem;
+  height: 36rem;
+  border-radius: 50%;
   overflow: hidden;
   position: relative;
-  display: flex;
-  justify-content: center;
   z-index: 1;
+  /* Circular frame: the cut-out photo sits on a soft backdrop, so its bottom edge never shows */
+  background: radial-gradient(circle at 50% 38%, #17405c 0%, #0d2233 55%, #08131d 100%);
+  border: 3px solid rgba(0, 242, 254, 0.6);
+  box-shadow: 0 0 0 10px rgba(0, 242, 254, 0.07), 0 0 45px rgba(0, 242, 254, 0.25);
+  animation: heroFloat 6s ease-in-out infinite;
 }
 
 .home .image img {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: 1 / 1;
-  object-fit: cover;
-  object-position: center top;
-  border-radius: 1.6rem;
+  position: absolute;
+  left: 9%;
+  bottom: 0;
+  width: 82%;
+  height: auto;
+  max-width: none;
+  transform-origin: 50% 100%;
   border: none;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
-  animation: floatRobo 6s ease-in-out infinite;
   transition: var(--transition-smooth);
+}
+
+@keyframes heroFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home .image { animation: none; }
 }
 
 .home .image::after {
@@ -463,7 +476,6 @@ header .navbar ul li a.active::after {
 }
 
 .home .image:hover img {
-  animation-play-state: paused;
   transform: scale(1.04);
   filter: drop-shadow(0 0 20px rgba(0, 242, 254, 0.45));
 }
@@ -1206,10 +1218,6 @@ header .navbar ul li a.active::after {
     margin: 0 auto 3rem;
   }
   
-  .home .image img {
-    width: 100%;
-    height: 100%;
-  }
   
   .home .content {
     flex: 1 1 auto;

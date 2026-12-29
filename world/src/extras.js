@@ -1,6 +1,6 @@
 /*
- * Shared by World and Water mode: bake() makes a model cheap to draw, makeRiderTag() is the
- * "Sanju travels by ..." name board that rides above whatever he is in.
+ * Shared by World and Water mode: bake() makes a model cheap to draw, mapLabel() writes a name on
+ * the round map, startSize() fits text on a sign.
  */
 import * as THREE from 'three';
 
@@ -74,51 +74,16 @@ export function heap(parent, r, h, x, y, z, material) {
   return m;
 }
 
-/* The name board above the vehicle. It keeps the same size on screen however far the camera is. */
-export function makeRiderTag(scene, camera, { photo, font }) {
-  const W = 720, H = 168, c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = W; c.height = H;
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, sizeAttenuation: false, depthTest: false, depthWrite: false, fog: false, transparent: true }));
-  tag.center.set(0.5, 0);
-  tag.renderOrder = 30;
-  tag.visible = false;
-  scene.add(tag);
-  let name = '', face = null;
-  function draw() {
-    const big = `800 58px ${font}`, small = `500 34px ${font}`, top = 'Sanju travels by', h = 138, pad = 14, d = h - pad * 2;
-    g.clearRect(0, 0, W, H);
-    g.font = big; let w = g.measureText(name).width;
-    g.font = small; w = Math.max(w, g.measureText(top).width) + d + pad * 2 + 52;
-    const x = (W - w) / 2, tx = x + pad + d + 20;
-    g.fillStyle = '#1f1a17';
-    g.beginPath(); g.moveTo(W / 2 - 20, h - 4); g.lineTo(W / 2 + 20, h - 4); g.lineTo(W / 2, H - 4); g.fill();
-    g.beginPath(); g.moveTo(x + h / 2, h / 2); g.lineTo(x + w - h / 2, h / 2); g.strokeStyle = g.fillStyle; g.lineWidth = h; g.lineCap = 'round'; g.stroke();
-    g.save();
-    g.beginPath(); g.arc(x + pad + d / 2, h / 2, d / 2, 0, 7); g.fillStyle = '#ffc21a'; g.fill(); g.clip();
-    if (face) { const s = d / Math.min(face.width, face.height); g.drawImage(face, x + pad + (d - face.width * s) / 2, pad, face.width * s, face.height * s); }
-    g.restore();
-    g.textAlign = 'left'; g.textBaseline = 'middle';
-    g.font = small; g.fillStyle = '#fff3d6'; g.fillText(top, tx, 42);
-    g.font = big; g.fillStyle = '#ffc21a'; g.fillText(name, tx, 93);
-    tex.needsUpdate = true;
-  }
-  const img = new Image();
-  img.crossOrigin = 'anonymous'; // a picture that cannot be read back is skipped, never tainted
-  img.onload = () => { face = img; if (name) draw(); };
-  img.src = photo;
-  return {
-    set(n) { name = n[0].toUpperCase() + n.slice(1); draw(); },
-    step(on, x, y, z) {
-      tag.visible = on;
-      if (!on) return;
-      tag.position.set(x, y, z);
-      const px = window.innerWidth < 620 || window.innerHeight < 520 ? 42 : 58; // height on screen, in CSS pixels
-      const s = (px / window.innerHeight) * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      tag.scale.set(s * (W / H), s, 1);
-    },
-  };
+/* A map name on a dark pill, so it reads over roads, water and other names. q: 2D context, x, y: its centre in pixels */
+export function mapLabel(q, text, x, y, px, font, { bg = '#1f1a17', fg = '#fff3d6' } = {}) {
+  q.save();
+  q.font = `800 ${px}px ${font}`;
+  q.textAlign = 'center'; q.textBaseline = 'middle';
+  const w = q.measureText(text).width + px * 0.9, h = px * 1.32;
+  q.beginPath(); q.roundRect(x - w / 2, y - h / 2, w, h, h / 2);
+  q.globalAlpha = 0.86; q.fillStyle = bg; q.fill(); q.globalAlpha = 1;
+  q.fillStyle = fg; q.fillText(text, x, y + px * 0.06);
+  q.restore();
 }
 
 /* A size to start fitting text from: never smaller than the answer, and it saves measuring the text at dozens of sizes */

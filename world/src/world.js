@@ -13,7 +13,7 @@
  *     of it in a <dialog>. Without WebGL the page is simply that content (html.no-webgl).
  *   - Cameras: from above, following (C), and from the driver's seat (V, see seatCamera).
  *   - Everything 3D is drawn in code: there are no model files to load.
- *   - vehicles.js: the car, truck, bus, plane and helicopter you can swap to; machines.js: the building-site
+ *   - vehicles.js: the car, jeep, truck, bus, plane and helicopter you can swap to; machines.js: the building-site
  *     machines. activities.js: the Activity Ground, where each one has a job. autoplay.js: the self-driving tour.
  */
 import * as THREE from 'three';
@@ -25,7 +25,8 @@ import LETTERS from './letters.json';
 import { VEHICLES, buildVehicle } from './vehicles.js';
 import { makeAutoplay } from './autoplay.js';
 import { JOBS, inYard, makeActivities, paintYard } from './activities.js';
-import { bake, makeRiderTag, startSize } from './extras.js';
+import { HEAD, buildTrail, fordAt, inTrail, mudAt, paintTrail } from './offroad.js';
+import { bake, mapLabel, startSize } from './extras.js';
 
 const root = document.documentElement;
 const $ = (s, r = document) => r.querySelector(s);
@@ -137,7 +138,7 @@ async function start() {
   function staticBox(x, y, z, w, h, d, ry = 0, rx = 0) {
     const b = new CANNON.Body({ type: CANNON.Body.STATIC, shape: new CANNON.Box(new CANNON.Vec3(w / 2, h / 2, d / 2)) });
     b.position.set(x, y, z);
-    b.quaternion.setFromEuler(rx, ry, 0);
+    b.quaternion.setFromEuler(rx, ry, 0, 'YXZ'); // tilted first, then turned
     world.addBody(b);
     b.updateAABB();
     solids.push({ x, z, r: Math.max(w, d) / 2 + 1 });
@@ -433,6 +434,7 @@ async function start() {
     word('↑ ABOUT', 0, -22, 1.6);
     word('SKILLS →', 0, 41.4, 1.2);
     paintYard(g, PX, k, C, word);
+    paintTrail(g, PX, k, C, word);
     // Pads
     for (const p of pads) {
       g.lineWidth = 0.26 * k;
@@ -584,7 +586,7 @@ async function start() {
   const palmSpots = [];
   function freeSpot(x, z, clear) {
     if (Math.hypot(x, z) > shoreR(Math.atan2(z, x)) - 5) return false;
-    if (roadDistance(x, z) < 3.4 + clear || inYard(x, z, 2)) return false;
+    if (roadDistance(x, z) < 3.4 + clear || inYard(x, z, 2) || inTrail(x, z, 2)) return false;
     if (x > 22 && x < 88 && z > -32 && z < 32) return false; // project park
     if (x > -78 && x < -25 && z > -40 && z < 17) return false; // playground
     if (x > -68 && x < -24 && z > 25 && z < 64) return false; // certificates
@@ -761,6 +763,7 @@ async function start() {
     [[-7.5, 10.8], [7.5, 10.8], [-5, -14], [5, -14], [-4.6, 29], [4.6, 29], [-4.6, 45], [5, 55]].forEach(([lx, lz]) => lamp(lx, lz));
   }
 
+  const swingers = []; // hanging things that sway in the breeze
   function buildAbout() {
     const h = new THREE.Group();
     h.position.set(0, 0, -47);
@@ -772,24 +775,54 @@ async function start() {
     box(h, 1.6, 1.3, 0.12, '#3d6f82', 4, 2.2, 1.95);
     scene.add(h);
     staticBox(0, 2, -47, 13, 4, 7.6);
-    // Portrait on the veranda
-    const [c, q] = newCanvas(512, 512);
+    // Portrait on the veranda: an office ID card hanging from a lanyard, as at an IT company
+    // Drawn at twice the size for a sharp photo; the layout below is in 512 x 768 units
+    const [c, q] = newCanvas(1024, 1536);
+    q.scale(2, 2);
+    const org = jobs[0]?.org || 'Technopark', role = jobs[0]?.title || 'Software Test Engineer';
+    const BX = 96, BY = 190, BW = 320, BH = 340; // photo box
     const draw = (pic) => {
-      lorryBorder(q, 512, 512, 34, C.yellow, C.red);
-      q.fillStyle = C.green;
-      q.fillRect(34, 34, 444, 444);
+      q.fillStyle = '#ffffff'; q.beginPath(); q.roundRect(0, 0, 512, 768, 40); q.fill();
+      q.fillStyle = '#17406b'; q.beginPath(); q.roundRect(0, 0, 512, 170, [40, 40, 0, 0]); q.fill();
+      q.fillStyle = '#ffffff'; q.beginPath(); q.roundRect(206, 28, 100, 22, 11); q.fill(); // slot for the clip
+      q.fillStyle = C.yellow; q.font = `800 40px ${DISPLAY}`; q.textAlign = 'center'; q.textBaseline = 'middle';
+      fitText(q, org.toUpperCase(), 256, 112, 440, 60, 42);
+      q.fillStyle = '#e8eef4'; q.fillRect(BX, BY, BW, BH);
       if (pic) {
-        const s = Math.max(444 / pic.width, 444 / pic.height);
-        q.save();
-        q.beginPath(); q.rect(34, 34, 444, 444); q.clip();
-        q.drawImage(pic, 256 - (pic.width * s) / 2, 34, pic.width * s, pic.height * s);
+        // Whole head and shoulders: fit the width, keep the top of the head, crop only below the chest
+        const s = Math.max(BW / pic.width, BH / pic.height);
+        q.save(); q.beginPath(); q.rect(BX, BY, BW, BH); q.clip();
+        q.imageSmoothingQuality = 'high';
+        q.drawImage(pic, 256 - (pic.width * s) / 2, BY, pic.width * s, pic.height * s);
         q.restore();
       }
+      q.lineWidth = 6; q.strokeStyle = '#17406b'; q.strokeRect(BX, BY, BW, BH);
+      q.fillStyle = C.ink; fitText(q, 'SANJU ANTONY', 256, 574, 440, 56, 52);
+      q.fillStyle = '#5f5247'; fitText(q, role, 256, 624, 440, 40, 30, 500);
+      q.fillStyle = C.ink; for (let i = 0; i < 46; i++) if ((i * 7) % 5 < 3) q.fillRect(96 + i * 7, 662, (i % 3) + 2, 50); // barcode
+      q.fillStyle = C.green; q.fillRect(0, 728, 512, 40);
     };
     draw(null);
     const t = toTexture(c);
-    panel(h, t, 2.7, 2.7, 0, 2.05, 3.5);
-    lazyArt.push({ x: 0, z: -47, go: () => loadImage($('#about').dataset.portrait).then((i) => { draw(i); t.needsUpdate = true; }).catch(() => {}) });
+    // Big enough to read from the road, and left of centre so the phone map never covers it
+    const BXW = -1.6, BZ = -42.3, CW = 2.5, CH = 3.75;
+    const badge = new THREE.Group(); // swings a little
+    badge.position.set(BXW, 5.36, BZ);
+    badge.userData.live = true;
+    const card = new THREE.Mesh(new THREE.BoxGeometry(CW, CH, 0.05), [mat('#dfe6ec'), mat('#dfe6ec'), mat('#dfe6ec'), mat('#dfe6ec'), new THREE.MeshBasicMaterial({ map: t }), mat('#17406b')]);
+    card.position.y = -0.72 - CH / 2; card.castShadow = true;
+    badge.add(card);
+    box(badge, 0.22, 0.16, 0.09, '#c9ced3', 0, -0.72, 0); // clip
+    for (const sd of [-1, 1]) { // lanyard straps from the beam to the clip
+      const strap = box(badge, 0.13, 0.84, 0.02, '#c2331f', sd * 0.24, -0.33, 0, false);
+      strap.rotation.z = sd * 0.55;
+    }
+    // A wooden frame in front of the veranda to hang it from
+    for (const sd of [-1, 1]) { cyl(scene, 0.12, 0.14, 5.5, C.wood, BXW + sd * 1.75, 2.75, BZ, 8); staticBox(BXW + sd * 1.75, 2.75, BZ, 0.3, 5.5, 0.3); }
+    box(scene, 3.9, 0.18, 0.2, C.wood, BXW, 5.45, BZ);
+    scene.add(badge);
+    swingers.push(badge);
+    lazyArt.push({ x: BXW, z: -47, go: () => loadImage($('#about').dataset.portrait).then((i) => { draw(i); t.needsUpdate = true; }).catch(() => {}) });
     signPost(-9.6, -38.5, 'About', 3.6, 1.5, { bg: C.green, y: 0.8 });
     addPad(0, -36, 'About me', openSection('about'), 3.4, 'about');
   }
@@ -830,7 +863,7 @@ async function start() {
   }
 
   function buildEducation() {
-    signPost(14, -52, 'Education', 4.6, 1.6, { bg: C.blue, y: 0.8 });
+    signPost(17, -52, 'Education', 4.6, 1.6, { bg: C.blue, y: 0.8 });
     const [mca, ug] = $$('#education .edu');
     [[27, mca, C.wall, 'MCA', 'CEC, 2023 – 2025'], [48, ug, '#f3d0c0', 'UG', 'KCMT, 2020 – 2023']].forEach(([x, el, wall, t, sub]) => {
       if (!el) return;
@@ -1049,11 +1082,12 @@ async function start() {
   buildCertificates();
   buildSkills();
   buildPlayground();
+  buildTrail({ scene, C, box, cyl, mat, staticBox, signPost, newCanvas, toTexture });
   const boat = buildContact();
   const yard = makeActivities({
     scene, C, mat, box, cyl, newCanvas, toTexture, staticBox, signPost, addPad,
     toast: (t) => toast(t), hush: () => toastEl.classList.remove('is-on'), beep: (f, at, len) => beep(f, at, len, 'triangle', 0.13), thud: (v, tone) => thud(v, tone),
-    craft: () => craft, kind: () => Object.keys(fleet).find((k) => fleet[k] === craft), get body() { return chassis; }, place: (...a) => { place(...a); snapCamera(); },
+    gear: (k, on) => setGear(k, on), craft: () => craft, kind: () => Object.keys(fleet).find((k) => fleet[k] === craft), get body() { return chassis; }, place: (...a) => { place(...a); snapCamera(); },
     // Eases the vehicle to an exact spot and heading while it works
     dock(x, z, a, dt) {
       const p = chassis.position, f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0)), now = Math.atan2(-f.x, -f.z), turn = Math.atan2(Math.sin(a - now), Math.cos(a - now));
@@ -1065,6 +1099,9 @@ async function start() {
     wide: () => sky.wide,
     el: { box: $('.job'), title: $('.job b'), text: $('.job span'), bar: $('.job-bar i'), dist: $('.job small'), needle: $('.job-needle'), quit: $('.job-quit') },
   });
+  // The trailhead: hop into the Jeep and start the 4x4 Trail
+  addPad(HEAD.x, HEAD.z, 'Start the 4x4 Trail in the Jeep', () => { setCraft('jeep'); yard.begin(); }, 3.2);
+
   buildPalms();
   buildBushes();
   buildLoose();
@@ -1116,6 +1153,45 @@ async function start() {
     g.fillRect(0, 0, 64, 64);
     return toTexture(c);
   })();
+  /* Lamp glow: soft halos on headlamps (lights on) and tail lamps (brighter when braking). One material per kind,
+     so switching the lights or braking only changes two opacities. */
+  const glowMat = (inner, mid) => {
+    const [c, g] = newCanvas(64, 64);
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, inner); gr.addColorStop(0.22, mid); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    return new THREE.SpriteMaterial({ map: toTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
+  };
+  const headGlowMat = glowMat('rgba(255,255,244,1)', 'rgba(255,238,190,.55)');
+  const tailGlowMat = glowMat('rgba(255,140,120,1)', 'rgba(255,36,20,.6)');
+  headGlowMat.visible = tailGlowMat.visible = false;
+  /* A halo at a lamp. kind: 'head' or 'tail'. Returns the sprite (head halos belong in the hide list of the cab). */
+  function lampGlow(parent, kind, x, y, z, size = 0.8) {
+    const sp = new THREE.Sprite(kind === 'tail' ? tailGlowMat : headGlowMat);
+    sp.position.set(x, y, z);
+    sp.scale.setScalar(size);
+    sp.renderOrder = 2;
+    parent.add(sp);
+    return sp;
+  }
+  /* A soft cone of light in front of a headlamp, so lit lamps read from behind and from the side too */
+  const beamGeo = new THREE.ConeGeometry(1.25, 7, 20, 1, true).rotateX(Math.PI / 2).translate(0, 0, -3.5);
+  const beamConeMat = (() => {
+    const [c, g] = newCanvas(4, 64);
+    const gr = g.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0, 'rgba(255,248,222,1)'); gr.addColorStop(0.35, 'rgba(255,240,200,.45)'); gr.addColorStop(1, 'rgba(255,236,190,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+    return new THREE.MeshBasicMaterial({ map: toTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, opacity: 0, visible: false, fog: false });
+  })();
+  function lampBeam(parent, x, y, z) {
+    const m = new THREE.Mesh(beamGeo, beamConeMat);
+    m.position.set(x, y, z);
+    m.rotation.x = -0.07; // aimed a little down at the road
+    m.renderOrder = 3;
+    parent.add(m);
+    return m;
+  }
   const driverParts = []; // hidden while you sit in the driver's seat
   const steerBar = new THREE.Group();
   let screenGlass, meterTex, meterG;
@@ -1147,6 +1223,7 @@ async function start() {
       box(model, 0.05, 0.9, 0.05, black, s * 0.68, 1.42, 0.25);
       cyl(model, 0.1, 0.1, 0.1, headMat, s * 0.36, 0.86, -1.18, 14).rotation.x = Math.PI / 2;
       box(model, 0.16, 0.12, 0.05, tailMat, s * 0.58, 0.52, 1.44);
+      lampGlow(model, 'tail', s * 0.58, 0.52, 1.56, 0.6);
       const ind = indicators[s < 0 ? 0 : 1];
       for (const [x, y, z] of [[0.55, 0.8, -1.04], [0.58, 0.68, 1.43]]) {
         box(model, 0.16, 0.11, 0.09, ind.m, s * x, y, z, false);
@@ -1167,6 +1244,7 @@ async function start() {
       model.add(guard);
     }
     cyl(model, 0.2, 0.17, 0.12, headMat, 0, 0.8, -1.3, 20).rotation.x = Math.PI / 2;
+    driverParts.push(lampGlow(model, 'head', 0, 0.8, -1.46, 1.1), lampBeam(model, 0, 0.8, -1.38));
     cyl(model, 0.235, 0.2, 0.08, chrome, 0, 0.8, -1.26, 20).rotation.x = Math.PI / 2;
     box(model, 1.2, 0.16, 0.5, '#7a2b20', 0, 0.72, 0.62); // passenger seat
     box(model, 1.2, 0.6, 0.12, '#7a2b20', 0, 1.02, 0.95);
@@ -1206,7 +1284,7 @@ async function start() {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), new THREE.MeshBasicMaterial({ map: meterTex }));
     pod.add(face);
     // Lettering on the back, and the plate
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), new THREE.MeshLambertMaterial({ map: signTexture('HORN OK PLEASE', 3.9, 1.2, { bg: C.green }) }));
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), new THREE.MeshLambertMaterial({ map: signTexture('SANJU TRAVELS', 3.9, 1.2, { bg: C.green }) }));
     back.position.set(0, 1.36, 1.462);
     back.rotation.x = -0.05;
     model.add(back);
@@ -1250,8 +1328,6 @@ async function start() {
   /* The vehicle in use. The rickshaw above is the first; the others are built when picked */
   const fleet = { rickshaw: { spec: VEHICLES.rickshaw, group: model, hide: driverParts, glass: screenGlass, eye: new THREE.Vector3(0, 1.5, -0.2) } };
   let craft = fleet.rickshaw;
-  const rider = makeRiderTag(scene, camera, { photo: $('#about').dataset.portrait, font: DISPLAY });
-  rider.set(craft.spec.name);
   const sky = { on: false, v: 0, up: 0, a: 0, turn: 0, far: false, wide: 0 }; // the plane while it is in the air
 
   /* Dust puffs behind the wheels */
@@ -1311,7 +1387,7 @@ async function start() {
 
   const PLACES = {
     start: [0, 23, 0], about: [0, -29, 0], experience: [-14, -43, 1.2], skills: [6, 41, -1.57], education: [17, -43, -1.4],
-    projects: [27, 6.6, -1.57], certificates: [-23, 33.6, 1.57], playground: [-23, 6.6, 1.57], contact: [25, 51, -1.57], activity: [0, 66, -1.57],
+    projects: [27, 6.6, -1.57], certificates: [-23, 33.6, 1.57], playground: [-23, 6.6, 1.57], contact: [25, 51, -1.57], activity: [0, 66, -1.57], offroad: [11, -50, 0],
   };
   function travel(name) {
     const p = PLACES[name];
@@ -1348,7 +1424,9 @@ async function start() {
     else if (e.code === 'KeyI') toggleIndicators();
     else if (e.code === 'KeyM') toggleSound();
     else if (e.code === 'KeyP') setAuto(!tour.on);
-    else if (/^Digit[1-9]$/.test(e.code)) setCraft(Object.keys(VEHICLES)[e.code.slice(5) - 1]);
+    else if (e.code === 'KeyX') setGear('low', !gear.low);
+    else if (e.code === 'KeyZ') setGear('lock', !gear.lock);
+    else if (/^Digit[0-9]$/.test(e.code)) setCraft(Object.keys(VEHICLES)[(+e.code.slice(5) || 10) - 1]);
   });
   window.addEventListener('keyup', (e) => { if (keysDown.delete(e.code)) syncInput(); });
 
@@ -1472,6 +1550,15 @@ async function start() {
     lights = on;
     press('.btn-lights', on);
   }
+  /* Jeep only: the transfer case (4x4 Low drives all four wheels, slow and strong) and the locked differentials (grip in mud) */
+  const gear = { low: false, lock: false };
+  function setGear(k, on, quiet = false) {
+    if (on && !craft.spec.fourByFour) { if (!quiet) toast('Only the Jeep has 4x4 Low and diff locks.'); return; }
+    if (gear[k] === on) return;
+    gear[k] = on;
+    press(k === 'low' ? '.btn-4x4' : '.btn-lock', on);
+    if (!quiet) { toast(k === 'low' ? (on ? '4x4 Low: all four wheels pull, slow and strong.' : '2H: back to rear-wheel drive.') : on ? 'Differentials locked: both wheels turn together.' : 'Differentials unlocked.'); beep(on ? 660 : 440, 0, 0.08, 'square', 0.08); }
+  }
   function toggleIndicators() {
     indicating = !indicating;
     press('.btn-indicator', indicating);
@@ -1483,12 +1570,14 @@ async function start() {
   }
   function seat(c, on) {
     for (const p of c.hide) p.visible = !on;
+    for (const p of c.show || []) p.visible = on; // door cards
     if (c.glass) c.glass.material.opacity = on ? 0.07 : 0.35;
   }
   function toggleInside() {
     inside = !inside;
     if (inside && chase) { chase = false; press('.btn-cam', false); }
     press('.btn-inside', inside);
+    document.documentElement.classList.toggle('is-inside', inside);
     lookYaw = 0;
     seat(craft, inside);
     camera.up.set(0, 1, 0);
@@ -1501,6 +1590,8 @@ async function start() {
   $('.btn-lights').addEventListener('click', () => setLights(!lights));
   $('.btn-indicator').addEventListener('click', toggleIndicators);
   $('.btn-inside').addEventListener('click', toggleInside);
+  $('.btn-4x4').addEventListener('click', () => setGear('low', !gear.low));
+  $('.btn-lock').addEventListener('click', () => setGear('lock', !gear.lock));
   $('.btn-reset').addEventListener('click', () => { recover(); });
   $('.btn-tidy').addEventListener('click', () => { movers.forEach(putBack); strike = 0; toast('Everything is back in place.'); });
   const placesBtn = $('.btn-places'), placesList = $('.places');
@@ -1528,7 +1619,7 @@ async function start() {
   });
   window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !vehicleList.hidden) { showVehicles(false); vehicleBtn.focus(); } });
   function setCraft(kind) {
-    const next = fleet[kind] ??= { spec: VEHICLES[kind], ...buildVehicle(kind, { C, mat, box, cyl, signTexture, headMat, tailMat, indicators, indicatorGlow, meterTex }) };
+    const next = fleet[kind] ??= { spec: VEHICLES[kind], ...buildVehicle(kind, { C, mat, box, cyl, signTexture, headMat, tailMat, indicators, indicatorGlow, meterTex, lampGlow, lampBeam, newCanvas, toTexture }) };
     if (next === craft) return;
     yard.quit();
     pad = null; // the start pad offers the new vehicle's job
@@ -1540,7 +1631,6 @@ async function start() {
     if (!craft.group.parent) car.add(craft.group);
     craft.group.visible = true;
     seat(craft, inside);
-    rider.set(craft.spec.name);
     // Same physics body, new shape, weight and wheels
     const s = craft.spec;
     while (chassis.shapes.length) chassis.removeShape(chassis.shapes[0]);
@@ -1559,7 +1649,10 @@ async function start() {
     $('.btn-reset').setAttribute('aria-label', reset);
     $('[data-hold="boost"]').textContent = s.flies ? 'Climb' : 'Boost';
     $('[data-hold="brake"]').textContent = s.flies ? 'Down' : 'Brake';
-    if (!s.flies && !tour.on && !inYard(at.x, at.z)) toast(`${JOBS[kind]}: do it at the Activity Ground`);
+    for (const b of $$('.btn-4x4, .btn-lock')) b.hidden = !s.fourByFour;
+    setGear('low', false, true); setGear('lock', false, true);
+    if (s.fourByFour && !tour.on) toast(coarse ? '4x4 Low and Diff lock are on the small buttons. Try the 4x4 Trail!' : 'X: 4x4 Low, Z: lock the diffs. Try the 4x4 Trail (Places).');
+    else if (!s.flies && !tour.on && !inYard(at.x, at.z)) toast(`${JOBS[kind]}: do it at the Activity Ground`);
     if (s.hovers && !tour.on) toast(coarse ? 'Hold Climb to lift off, Down to land.' : 'Hold Shift to lift off and climb, Space to come down.');
     else if (s.flies && !tour.on) toast(coarse ? 'Hold Climb to take off, Down to land.' : 'Hold Shift to take off and climb, Space to come down.');
   }
@@ -1627,15 +1720,8 @@ async function start() {
     q.clip();
     q.imageSmoothingQuality = 'high';
     q.drawImage(gc, 0, 0, m, m);
-    q.fillStyle = C.ink;
-    q.font = `800 ${m * 0.062}px ${DISPLAY}`;
-    q.textAlign = 'center';
-    q.lineWidth = m * 0.018;
-    q.strokeStyle = C.cream;
-    q.lineJoin = 'round';
-    for (const [t, x, z] of [['Projects', 56, -6], ['About', 0, -48], ['Work', -42, -56], ['Study', 38, -56], ['Play', -50, -10], ['Skills', 14, 32], ['Certs', -46, 40], ['Contact', 48, 62], ['Activity', -2, 80]]) {
-      q.strokeText(t, (0.5 + x / G) * m, (0.5 + z / G) * m);
-      q.fillText(t, (0.5 + x / G) * m, (0.5 + z / G) * m);
+    for (const [t, x, z] of [['Projects', 56, -14], ['About', 0, -41], ['Work', -44, -55], ['Study', 44, -55], ['Play', -52, -16], ['Skills', 18, 36], ['Certs', -46, 52], ['Contact', 50, 59], ['Activity', -2, 76], ['4x4 Trail', 0, -73]]) {
+      mapLabel(q, t, (0.5 + x / G) * m, (0.5 + z / G) * m, m * 0.044, DISPLAY, t === '4x4 Trail' ? { bg: '#6b3f1f', fg: C.yellow } : undefined);
     }
     return c;
   })();
@@ -1747,6 +1833,7 @@ async function start() {
   /* ------------------------------------------------------------------ */
   const q3 = new THREE.Quaternion(), v3 = new THREE.Vector3(), fwd = new THREE.Vector3();
 
+  let mudHint = 0;
   function driveStep(dt) {
     const f = chassis.quaternion.vmult(new CANNON.Vec3(-1, 0, 0));
     const vf = chassis.velocity.dot(f);
@@ -1763,14 +1850,22 @@ async function start() {
     }
     const boost = input.boost && gas > 0;
     if (s.flies && boost && vf > 8.5) { Object.assign(sky, { on: true, v: vf, up: 3, a: Math.atan2(-f.x, -f.z), turn: 0 }); fly(dt, gas, turn); return; }
-    const top = boost ? s.boostTop : s.top;
+    // Off the road: mud and the river hold every vehicle back; 4x4 Low and the locked diffs get the Jeep through
+    const low = s.fourByFour && gear.low, px = chassis.position.x, pz = chassis.position.z, inMud = mudAt(px, pz), inFord = fordAt(px, pz);
+    let grip = 1, cap = 1;
+    if (inMud) { grip = !s.fourByFour ? 0.22 : (low ? 0.75 : 0.45) * (gear.lock ? 1.35 : 0.6); cap = !s.fourByFour ? 0.16 : gear.lock ? 0.55 : 0.28; }
+    else if (inFord) { grip = low ? 1 : 0.6; cap = low ? 0.6 : 0.4; }
+    if (low) { grip *= 1.5; cap *= 0.6; }
+    if ((inMud || inFord) && Math.abs(vf) > 2) for (let i = 0; i < 2; i++) puff(px + Math.random() * 2 - 1, 0.2, pz + Math.random() * 2 - 1, 0.7, 2);
+    if (inMud && !(s.fourByFour && gear.lock) && gas && Math.abs(vf) < 1.2 && playing && (mudHint -= dt) < 0) { mudHint = 6; toast(s.fourByFour ? 'Stuck! Lock the diffs (Z) and try 4x4 Low (X).' : 'Stuck in the mud. The Jeep gets through this.'); }
+    const top = (boost ? s.boostTop : s.top) * cap;
     let force = 0, brake = 0;
-    if (gas > 0) { if (vf < -1) brake = 9; else force = gas * (boost ? 1150 : 760) * clamp((top - vf) / 5, 0, 1); }
-    else if (gas < 0) { if (vf > 1.2) brake = 9; else force = gas * 520 * clamp((7 + vf) / 3, 0, 1); }
+    if (gas > 0) { if (vf < -1) brake = 9; else force = gas * (boost ? 1150 : 760) * grip * clamp((top - vf) / 5, 0, 1); }
+    else if (gas < 0) { if (vf > 1.2) brake = 9; else force = gas * 520 * grip * clamp((7 * cap + vf) / 3, 0, 1); }
     else brake = paused || yard.busy ? 12 : 1.6;
     if (s.hovers) brake = 16;
     if (input.brake) { force = 0; brake = 16 * input.brake; }
-    for (const i of [2, 3]) vehicle.applyEngineForce(-force * k * s.pull, i);
+    for (let i = 0; i < 4; i++) vehicle.applyEngineForce(i > 1 ? -force * k * s.pull * (low ? 0.55 : 1) : low ? -force * k * s.pull * 0.55 : 0, i);
     for (let i = 0; i < 4; i++) vehicle.setBrake(brake * k, i);
     const maxSteer = lerp(0.6, 0.2, clamp(Math.abs(vf) / 20, 0, 1));
     steer = damp(steer, turn * maxSteer, 9, dt);
@@ -1966,6 +2061,10 @@ async function start() {
   function lamps() {
     beam.intensity = lightAmt * lerp(35, 90, night);
     headMat.emissiveIntensity = lerp(0.05, 2, lightAmt);
+    headGlowMat.opacity = lightAmt * lerp(0.55, 1, night);
+    headGlowMat.visible = lightAmt > 0.01;
+    beamConeMat.opacity = lightAmt * lerp(0.1, 0.34, night);
+    beamConeMat.visible = headGlowMat.visible;
   }
 
   /* The meter on the dash: speed, indicators and headlights */
@@ -2022,10 +2121,12 @@ async function start() {
     const EYE = craft.eye, model = craft.group;
     if (!touches.size && Math.abs(speed) > 2) lookYaw = damp(lookYaw, 0, 1.6, dt); // eyes back on the road
     model.updateWorldMatrix(true, false);
-    camera.position.copy(EYE).applyMatrix4(model.matrixWorld);
+    // On an upright phone the view is narrow: sit a little further back and higher, so the dash and the road both fit
+    const tall = camera.aspect < 1 ? 1 : 0;
+    camera.position.set(EYE.x, EYE.y + tall * 0.1, EYE.z + tall * 0.32).applyMatrix4(model.matrixWorld);
     const yaw = lookYaw + steer * 0.35;
     camera.up.set(0, 1, 0).transformDirection(model.matrixWorld);
-    camera.lookAt(v3.set(EYE.x - Math.sin(yaw) * 10, EYE.y - 0.9, EYE.z - Math.cos(yaw) * 10).applyMatrix4(model.matrixWorld));
+    camera.lookAt(v3.set(EYE.x - Math.sin(yaw) * 10, EYE.y - 0.9 - tall * 0.4, EYE.z - Math.cos(yaw) * 10).applyMatrix4(model.matrixWorld));
   }
 
   let wheelSpin = 0, frame = 0, artT = 0;
@@ -2100,7 +2201,10 @@ async function start() {
     ring.visible = !!pad;
     if (pad) { ring.position.set(pad.x, 0.12, pad.z); ring.scale.setScalar(pad.r - 0.5 + (reduceMotion ? 0 : Math.sin(T * 4) * 0.08)); }
     waterU.uTime.value = T;
-    tailMat.emissiveIntensity = input.brake || (input.down && speed > 1) ? 2.4 : 0.2 + lightAmt * 0.7;
+    const braking = playing && (input.brake || (input.down && speed > 1));
+    tailMat.emissiveIntensity = braking ? 2.6 : 0.2 + lightAmt * 1.3;
+    tailGlowMat.opacity = braking ? 1 : lightAmt * 0.65;
+    tailGlowMat.visible = tailGlowMat.opacity > 0.01;
     signals(dt);
 
     if (Math.abs(night - nightTo) > 0.001) { night = damp(night, nightTo, 3, dt); light(); }
@@ -2138,7 +2242,7 @@ async function start() {
     sun.target.position.set(car.position.x, 0, car.position.z - 4);
     sun.position.set(car.position.x - 24, 46, car.position.z + 14);
     farView(dt);
-    rider.step(playing && !inside, car.position.x, car.position.y - 0.74 + craft.spec.tall * craft.group.scale.y, car.position.z);
+    for (const sw of swingers) sw.rotation.z = Math.sin(performance.now() / 1100) * 0.05;
 
     if (frame++ % 6 === 0) {
       kmh.textContent = Math.round(Math.abs(speed) * 3.6);

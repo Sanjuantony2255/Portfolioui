@@ -6,7 +6,7 @@ Static portfolio site (HTML, CSS, JavaScript) in six looks: light, dark, 3D, Dri
 - `night-mode/index.html` — dark theme
 - `3d/index.html` — 3D mode, built with [Three.js](https://threejs.org/)
 - `drive/index.html` — Drive mode: a Three.js 2025 Defender OCTA drives along a night road and stops at every part of the profile
-- `world/index.html` — World mode: drive an auto-rickshaw freely around an island, with physics. Nine vehicles, each with its own job at the Activity Ground
+- `world/index.html` — World mode: drive an auto-rickshaw freely around an island, with physics. Ten vehicles (rickshaw, car, jeep, truck, bus, plane, helicopter and three building-site machines), each with its own job, plus a 4x4 Trail for the Jeep
 - `water/index.html` — Water mode: a boat trip and fishing on the Kerala backwaters (country boat, speedboat, water scooter, houseboat, ship, seaplane that flies, aircraft carrier, water metro)
 - `support.html`, `night-mode/support.html`, `3d/support.html` — Buy Me a Coffee support page with a "Back to Portfolio" button
 
@@ -103,17 +103,25 @@ The World page is a free-roam island. An auto-rickshaw with real physics ([canno
 - **Drive** with WASD or the arrow keys, Shift to boost, Space to brake, Enter to open, or hold the on-screen arrows. On phones the left and right arrows sit under one thumb, up and down (plus boost and brake) under the other.
 - **Places** jumps straight to any area, so nobody has to drive to reach the content. `world/index.html#projects` (or `#about`, `#experience`, `#education`, `#skills`, `#certificates`, `#playground`, `#contact`) starts there.
 - **Things to do:** crash into the name, knock down the skill crates, bowl, jump the ramp, score a goal, and find all 20 bugs.
-- **Vehicle** (or keys 1 to 6) swaps the rickshaw for a car, truck, bus, plane or helicopter. In the plane, hold Shift to take off and climb, Space to come down and land, W and S for speed. The helicopter lifts straight up and hovers when you let go. In the air the camera draws back to show the whole island (C follows closely, zooming in works too). On phones the Boost and Brake buttons become Climb and Down.
-- **Map:** click or tap it to enlarge it, and again to shrink it.
+- **Vehicle** (or keys 1 to 9 and 0) swaps the rickshaw for a car, jeep, truck, bus, plane, helicopter, backhoe loader, excavator or road roller. Every one has its own dashboard when you drive from inside (V), with the live speed on the cluster; on an upright phone the seat moves back so the road and the dash both fit. In the plane, hold Shift to take off and climb, Space to come down and land, W and S for speed. The helicopter lifts straight up and hovers when you let go. In the air the camera draws back to show the whole island (C follows closely, zooming in works too). On phones the Boost and Brake buttons become Climb and Down.
+- **4x4 Trail** (Places → 4x4 Trail, or the pad at the top of the Education road): an off-road park on the north shore with logs, a rock garden, a mud pit, a hill and a river crossing. The Jeep's job runs there: shift into **4x4 Low** (X, or the 4L button) and **lock the differentials** (Z, or the lock button) for the mud. Mud and water slow every other vehicle to a crawl.
+- **About** has Sanju's photo on a large office ID card hanging from a lanyard, in front of the veranda and left of centre, so it stays in view on phones too. Water mode shows the whole photo (head and shoulders) on its About board.
+- **Map:** names on dark pills so they stay readable. On an upright phone it is a small map in the top corner, beside the second row of buttons, so the road, signs and photo stay clear. Driving from inside (V) moves it to the top right, out of the windscreen and off the dashboard. Click or tap it to enlarge it, and again to shrink it.
+- **Driving from inside (V):** every cabin has door cards (window sill, armrest, handle) on both sides.
+- **Lights (L):** every vehicle's headlamps glow and throw a soft beam on the road, the car's slim lamps light up across the whole lens with an LED strip, and tail lamps glow red (brighter when braking).
+- **Water helm view (V, or the button under the horn):** steer from the helmsman's place on every boat. It switches off while fishing.
+- Water mode pulls the camera back for long vessels (ship, aircraft carrier, water metro) so each one fits on screen, and on phones the boat sits above the touch controls.
 - **Auto play** (P) tours the island by itself: it drives to each stop, opens it for a few seconds and moves on. **Stay here** keeps a panel open, and steering takes over at any time. The plane and helicopter fly over each area instead.
 - **Rickshaw buttons:** Lights on/off (L; they also come on with night), Indicator on/off (I; steering blinks that side by itself), Horn (H) and Inside (V), the camera in the driver's seat with a working meter.
-- **Other keys:** N night, C follow camera, M sound, R back on the wheels. Drag to turn the camera (or to look around inside), scroll or pinch to zoom.
+- **Other keys:** N night, C follow camera, M sound, R back on the wheels, X 4x4 Low and Z diff lock (Jeep). Drag to turn the camera (or to look around inside), scroll or pinch to zoom.
 
 Files:
 
 - `world/index.html` — the page, and the only copy of its text. Signs, crates and panels are built from the `#profile` part, so editing a project there updates the island too (up to 20 projects and 15 certificates fit the layout).
 - `world/src/world.js` — the source (scene, physics, controls)
-- `world/src/vehicles.js` — the car, truck, bus, plane and helicopter: how they look and drive
+- `world/src/vehicles.js` — the car, jeep, truck, bus, plane and helicopter, and the shared dashboard and door cards: how they look and drive
+- `world/src/offroad.js` — the 4x4 Trail: its layout, ground paint, obstacles, and where the mud and river are
+- `world/src/activities.js` — the job of each vehicle (the Jeep's is the 4x4 Trail)
 - `world/src/autoplay.js` — the self-driving tour
 - `world/assets/js/world.min.js` — the bundled copy the page loads; rebuild with `npm run build:world`
 - `world/assets/fonts` — Baloo Chettan 2, under the SIL Open Font License

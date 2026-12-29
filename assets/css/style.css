@@ -193,6 +193,7 @@ header .navbar ul li a:hover {
   gap: 1.5rem;
   min-height: 100vh;
   align-items: center;
+  padding-top: 8.5rem; /* clears the fixed header */
 }
 .home #particles-js {
   position: absolute;
@@ -219,12 +220,15 @@ header .navbar ul li a:hover {
   z-index: 1;
 }
 .home .image img {
-  width: 75%;
-  height: 75%;
-  margin-top: 5rem;
-  margin-left: 5rem;
-  margin-right: 5rem;
-  border-radius: 2%;
+  display: block;
+  width: min(75%, 42rem);
+  height: auto;
+  aspect-ratio: 754 / 900;
+  object-fit: cover;
+  object-position: center top;
+  margin: 5rem auto 0;
+  border-radius: 1.6rem;
+  border: 0.6rem solid #fff;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   cursor: pointer;
 }
@@ -347,6 +351,7 @@ header .navbar ul li a:hover {
 
 
   .home .image img {
+    width: min(85%, 32rem);
     margin-top: 1rem;
   }
   .home .content h2 {

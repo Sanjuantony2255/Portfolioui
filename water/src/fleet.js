@@ -73,6 +73,7 @@ export function buildBig(kind, { g, sea, hull, person, lamp }) {
     const tip = new THREE.Vector3(0, 7.4, -0.9), flags = [C.red, C.yellow, '#19a37a', C.cream];
     for (const end of [new THREE.Vector3(0, 3.1, -9.6), new THREE.Vector3(0, 2.8, 9.4)]) for (let i = 1; i < 12; i++) { const p = tip.clone().lerp(end, i / 12); p.y -= Math.sin((i / 12) * Math.PI) * 0.5; box(g, 0.03, 0.3, 0.34, flags[i % 4], p.x, p.y, p.z, false); }
     person(0, 2.02, -7.4, C.blue, { stand: true });
+    g.userData.eye.x = 0.9; // the helm view looks past the mast, not into it
     lamp(0, 5.5, -1.9); lamp(0, 3.05, -9.7);
   } else if (kind === 'seaplane') {
     const taper = (m) => { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setX(i, p.getX(i) * (z > 0.9 ? 1 - 0.78 * Math.min(1, (z - 0.9) / 3.2) : z < -1.7 ? 1 - 0.3 * Math.min(1, (-1.7 - z) / 1.3) : 1)); } m.geometry.computeVertexNormals(); return m; };

@@ -47,6 +47,7 @@
         <li><kbd>Space</kbd> <span>brake</span></li>
         <li><kbd>L</kbd> <span>lights</span> <kbd>I</kbd> <span>indicator</span></li>
         <li><kbd>H</kbd> <span>horn</span> <kbd>V</kbd> <span>drive from inside</span></li>
+        <li><kbd>1</kbd>&ndash;<kbd>0</kbd> <span>vehicles</span> <kbd>X</kbd> <span>4x4 Low</span> <kbd>Z</kbd> <span>diff lock</span></li>
       </ul>
       <p class="keys-touch">Steer with the left and right arrows, drive with the up and down arrows. Tap the yellow button to open what you stopped at.</p>
       <button class="start-btn" type="button"><span class="when-ready">Start the engine</span><span class="when-loading">Building the island&hellip;</span></button>
@@ -66,6 +67,7 @@
         <li><button type="button" data-place="certificates"><i class="fas fa-award"></i> Certificates</button></li>
         <li><button type="button" data-place="playground"><i class="fas fa-bowling-ball"></i> Playground</button></li>
         <li><button type="button" data-place="activity"><i class="fas fa-hard-hat"></i> Activity Ground</button></li>
+        <li><button type="button" data-place="offroad"><i class="fas fa-mountain"></i> 4x4 Trail</button></li>
         <li><button type="button" data-place="contact"><i class="fas fa-paper-plane"></i> Contact</button></li>
       </ul>
       <button class="tool btn-night" type="button" aria-pressed="false" title="Night (N)" aria-label="Night"><i class="fas fa-moon"></i></button>
@@ -74,17 +76,19 @@
       <button class="tool btn-reset" type="button" title="Put the rickshaw back on its wheels (R)" aria-label="Put the rickshaw back on its wheels"><i class="fas fa-undo"></i></button>
       <button class="tool btn-tidy" type="button" title="Put everything back in place" aria-label="Put everything back in place"><i class="fas fa-broom"></i></button>
       <div class="ride">
-        <button class="tool btn-vehicle" type="button" aria-expanded="false" aria-controls="vehicles" title="Choose a vehicle (1 to 9)"><i class="fas fa-taxi"></i> Vehicle</button>
-        <ul class="places" id="vehicles" hidden>
-          <li><button type="button" data-vehicle="rickshaw" aria-pressed="true"><i class="fas fa-taxi"></i> Rickshaw</button></li>
-          <li><button type="button" data-vehicle="car" aria-pressed="false"><i class="fas fa-car"></i> Car</button></li>
-          <li><button type="button" data-vehicle="truck" aria-pressed="false"><i class="fas fa-truck"></i> Truck</button></li>
-          <li><button type="button" data-vehicle="bus" aria-pressed="false"><i class="fas fa-bus"></i> Bus</button></li>
-          <li><button type="button" data-vehicle="plane" aria-pressed="false"><i class="fas fa-plane"></i> Plane</button></li>
-          <li><button type="button" data-vehicle="helicopter" aria-pressed="false"><i class="fas fa-helicopter"></i> Helicopter</button></li>
-          <li><button type="button" data-vehicle="backhoe" aria-pressed="false"><i class="fas fa-tractor"></i> Backhoe loader</button></li>
-          <li><button type="button" data-vehicle="excavator" aria-pressed="false"><i class="fas fa-snowplow"></i> Excavator</button></li>
-          <li><button type="button" data-vehicle="roller" aria-pressed="false"><i class="fas fa-road"></i> Road roller</button></li>
+        <button class="tool btn-vehicle" type="button" aria-expanded="false" aria-controls="vehicles" title="Choose a vehicle (keys 1 to 9 and 0)"><i class="fas fa-taxi"></i> Vehicle</button>
+        <ul class="places picker" id="vehicles" aria-label="Vehicles" hidden>
+          <li class="picker-title" aria-hidden="true">Choose a vehicle</li>
+          <li><button type="button" data-vehicle="rickshaw" aria-pressed="true"><i class="fas fa-taxi"></i> <span class="pick-name">Rickshaw<small>auto</small></span><kbd>1</kbd></button></li>
+          <li><button type="button" data-vehicle="car" aria-pressed="false"><i class="fas fa-car"></i> <span class="pick-name">Car<small>fast</small></span><kbd>2</kbd></button></li>
+          <li><button type="button" data-vehicle="jeep" aria-pressed="false"><i class="fas fa-truck-monster"></i> <span class="pick-name">Jeep<small>4x4</small></span><kbd>3</kbd></button></li>
+          <li><button type="button" data-vehicle="truck" aria-pressed="false"><i class="fas fa-truck"></i> <span class="pick-name">Truck<small>tipper</small></span><kbd>4</kbd></button></li>
+          <li><button type="button" data-vehicle="bus" aria-pressed="false"><i class="fas fa-bus"></i> <span class="pick-name">Bus<small>state bus</small></span><kbd>5</kbd></button></li>
+          <li><button type="button" data-vehicle="plane" aria-pressed="false"><i class="fas fa-plane"></i> <span class="pick-name">Plane<small>flies</small></span><kbd>6</kbd></button></li>
+          <li><button type="button" data-vehicle="helicopter" aria-pressed="false"><i class="fas fa-helicopter"></i> <span class="pick-name">Helicopter<small>hovers</small></span><kbd>7</kbd></button></li>
+          <li><button type="button" data-vehicle="backhoe" aria-pressed="false"><i class="fas fa-tractor"></i> <span class="pick-name">Backhoe loader<small>digs</small></span><kbd>8</kbd></button></li>
+          <li><button type="button" data-vehicle="excavator" aria-pressed="false"><i class="fas fa-snowplow"></i> <span class="pick-name">Excavator<small>digs</small></span><kbd>9</kbd></button></li>
+          <li><button type="button" data-vehicle="roller" aria-pressed="false"><i class="fas fa-road"></i> <span class="pick-name">Road roller<small>rolls</small></span><kbd>0</kbd></button></li>
         </ul>
         <button class="tool btn-auto" type="button" aria-pressed="false" title="Auto play: tour the island by itself (P)"><i class="fas fa-play"></i> Auto play</button>
       </div>
@@ -99,11 +103,13 @@
       <div class="job-bar" aria-hidden="true"><i></i></div>
     </div>
     <button class="prompt" type="button" tabindex="-1"><b></b><kbd>Enter</kbd><em>Tap</em></button>
-    <div class="gear" role="group" aria-label="Rickshaw controls">
+    <div class="gear" role="group" aria-label="Vehicle controls">
       <button class="btn-lights" type="button" aria-pressed="false" title="Headlights on/off (L)" aria-label="Headlights on/off (L)"><i class="fas fa-lightbulb"></i><span class="sr-only">Lights</span></button>
       <button class="btn-indicator" type="button" aria-pressed="false" title="Indicators on/off (I)" aria-label="Indicators on/off (I)"><i class="fas fa-exclamation-triangle"></i><span class="sr-only">Indicator</span></button>
       <button class="btn-horn" type="button" title="Horn (H)" aria-label="Horn (H)"><i class="fas fa-bullhorn"></i><span class="sr-only">Horn</span></button>
       <button class="btn-inside" type="button" aria-pressed="false" title="Drive from inside (V)" aria-label="Drive from inside (V)"><i class="fas fa-tachometer-alt"></i><span class="sr-only">Inside</span></button>
+      <button class="btn-4x4" type="button" aria-pressed="false" title="4x4 Low (X)" aria-label="4x4 Low (X)" hidden><b>4L</b></button>
+      <button class="btn-lock" type="button" aria-pressed="false" title="Lock the differentials (Z)" aria-label="Lock the differentials (Z)" hidden><i class="fas fa-lock"></i></button>
     </div>
     <div class="arrows" role="group" aria-label="Drive with the arrows">
       <div class="steer">

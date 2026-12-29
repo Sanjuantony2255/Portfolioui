@@ -14,7 +14,7 @@ import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 import LETTERS from '../../world/src/letters.json';
 import { makeAutoplay } from '../../world/src/autoplay.js';
 import { $, $$, root, clamp, damp, coarse, LOW, projects, certs, skills, jobs, studies, makeUI } from './ui.js';
-import { bake, makeRiderTag } from '../../world/src/extras.js';
+import { bake } from '../../world/src/extras.js';
 import { C, DISPLAY } from './kit.js';
 import { makeSea, startRenderer, waveY } from './sea.js';
 import { buildBoat, makeHelm } from './boats.js';
@@ -195,6 +195,7 @@ async function start() {
       else if (code === 'KeyR') reset();
       else if (code === 'KeyN' || code === 'KeyL') toggleNight();
       else if (code === 'KeyC') toggleCamera();
+      else if (code === 'KeyV') toggleInside();
       else if (code === 'KeyM') ui.sound.toggle();
       else if (code === 'KeyP') setAuto(!autoOn());
       else if (/^Digit[1-8]$/.test(code)) pickBoat($$('[data-boat]')[code.slice(5) - 1].dataset.boat);
@@ -210,7 +211,6 @@ async function start() {
 
   const helm = makeHelm(sea, ui, { onHit: (v) => { if (time - thudT > 0.35) { thudT = time; ui.sound.splash(v / 12, 300); } } });
   const fleet = {};
-  const rider = makeRiderTag(scene, camera, { photo: $('#about').dataset.portrait, font: DISPLAY });
   function setBoat(kind) {
     const next = fleet[kind] ??= buildBoat(kind, sea);
     if (next === helm.boat) return kind;
@@ -219,7 +219,6 @@ async function start() {
     if (helm.boat) helm.boat.group.visible = false;
     helm.boat = next;
     next.group.visible = true;
-    rider.set(next.spec.name);
     $('[data-hold="boost"]').textContent = next.spec.flies ? 'Climb' : 'Boost';
     $('[data-hold="brake"]').textContent = next.spec.flies ? 'Down' : 'Stop';
     for (const b of $$('[data-boat]')) b.setAttribute('aria-pressed', String(b.dataset.boat === kind));
@@ -241,7 +240,7 @@ async function start() {
       if (!on) snap();
     },
   });
-  const toggleFishing = () => { if (fishingTrip.on) fishingTrip.leave(); else { if (tour.on) setAuto(false); fishingTrip.enter(); } };
+  const toggleFishing = () => { if (fishingTrip.on) fishingTrip.leave(); else { if (tour.on) setAuto(false); if (inside) toggleInside(); fishingTrip.enter(); } };
   const pickBoat = (kind) => {
     if (fishingTrip.on) fishingTrip.leave(kind); else setBoat(kind);
     if (helm.boat.spec.flies && !tour.on) ui.toast(coarse ? 'Hold Climb to take off, Down to land.' : 'Hold Shift to take off and climb, Space to come down.');
@@ -251,7 +250,30 @@ async function start() {
 
   function horn() { for (const [at, len] of [[0, 0.16], [0.24, 0.34]]) for (const f of [262, 330]) ui.sound.beep(f * helm.boat.spec.horn, at, len, 'square', 0.09); }
   function toggleNight() { night = !night; sea.setNight(night); ui.press('.btn-night', night); }
-  function toggleCamera() { follow = !follow; ui.press('.btn-cam', follow); ui.view.az = 0; }
+  function toggleCamera() { if (inside) toggleInside(); follow = !follow; ui.press('.btn-cam', follow); ui.view.az = 0; }
+  /* Helm view: the camera at the helmsman's eyes */
+  let inside = false;
+  const lens = () => { camera.fov = inside ? (camera.aspect < 1 ? 74 : 60) : camera.aspect < 1 ? 56 : 42; camera.near = inside ? 0.05 : 0.3; camera.updateProjectionMatrix(); };
+  function toggleInside() {
+    if (!inside && fishingTrip.on) { ui.toast('Put the rod away first (F), then take the helm.'); return; }
+    inside = !inside;
+    if (inside && follow) { follow = false; ui.press('.btn-cam', false); }
+    ui.press('.btn-inside', inside);
+    root.classList.toggle('is-inside', inside);
+    ui.view.az = 0;
+    lens();
+    if (!inside) snap();
+  }
+  const eyeV = new THREE.Vector3(), lookV = new THREE.Vector3();
+  function helmCamera() {
+    const g = helm.boat.group, eye = g.userData.eye || eyeV.set(0, 1.6, 0), yaw = clamp(-ui.view.az, -1.5, 1.5);
+    g.updateWorldMatrix(true, false);
+    camera.position.copy(eye).applyMatrix4(g.matrixWorld);
+    camera.up.set(0, 1, 0).transformDirection(g.matrixWorld);
+    camera.lookAt(lookV.set(eye.x - Math.sin(yaw) * 10, eye.y - 0.8, eye.z - Math.cos(yaw) * 10).applyMatrix4(g.matrixWorld));
+    camPos.copy(gp); camAt.copy(ga); // leaving the helm view starts from the usual spot
+  }
+  window.addEventListener('resize', () => { if (inside) lens(); });
   function travel(name) {
     if (name === 'fishing') { if (tour.on) setAuto(false); fishingTrip.enter(); return; }
     if (fishingTrip.on) fishingTrip.leave();
@@ -266,6 +288,7 @@ async function start() {
   $('.btn-night').addEventListener('click', toggleNight);
   $('.btn-cam').addEventListener('click', toggleCamera);
   $('.btn-horn').addEventListener('click', horn);
+  $('.btn-inside').addEventListener('click', toggleInside);
   $('.btn-reset').addEventListener('click', reset);
   $('.btn-fish').addEventListener('click', toggleFishing);
   $('.btn-auto').addEventListener('click', () => setAuto(!autoOn()));
@@ -300,7 +323,7 @@ async function start() {
   /* ---- Map ---- */
   const map = $('.map'), mapG = map.getContext('2d');
   const base = sea.mapBase(map.width, [...PROJ_Z.flatMap((z) => PROJ_X.map((x) => ({ x, z, c: C.yellow }))), ...CERT_Z.flatMap((z) => CERT_X.map((x) => ({ x, z, c: C.cream })))], [
-    ['About', 0, -52], ['Work', -54, -66], ['Study', 56, -68], ['Projects', 66, 40], ['Skills', 18, 66], ['Certs', -64, 44], ['Contact', -40, 74], ['Fishing', 6, 96],
+    ['About', 0, -52], ['Work', -54, -66], ['Study', 56, -68], ['Projects', 66, 40], ['Skills', 30, 70], ['Certs', -64, 44], ['Contact', -34, 78], ['Fishing', 6, 96],
   ]);
 
   /* ---- Frame ---- */
@@ -313,9 +336,12 @@ async function start() {
       ga.set(helm.x - Math.sin(a) * 6, helm.alt + 1.4, helm.z - Math.cos(a) * 6);
       return;
     }
-    const play = ui.playing, far = 27 + s.len * 0.4, whole = narrow && tour.on ? Math.min(far * 1.25, (s.len * 1.15) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)) : 0; // a long ship still fits across
+    // Long vessels (ship, carrier, water metro) get a farther camera, so bow to stern stays on screen
+    const play = ui.playing, far = 27 + s.len * 0.4 + Math.max(0, s.len - 8) * 1.05, whole = narrow && tour.on ? Math.min(far * 1.25, (s.len * 1.15) / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)) : 0; // a long ship still fits across
     const d = Math.max((play ? far : 34) * tall, whole) * zoom, el = play ? 0.36 : 0.2, a = az + (play ? 0.16 : 0.5 + Math.sin(time * 0.1) * 0.18);
-    ga.set(helm.x + helm.vx * 0.35 - (play || camera.aspect < 1 ? 0 : 7), (play ? 1.6 : 2.6) + helm.alt, helm.z - (play ? 7 : 5) + helm.vz * 0.35);
+    // Aim a little ahead of the boat; less for long vessels and on phones, so the stern clears the bottom controls
+    const ahead = (play ? (narrow ? 3 : 7) : 5) * Math.min(1, 12 / s.len);
+    ga.set(helm.x + helm.vx * 0.35 - (play || camera.aspect < 1 ? 0 : 7), (play ? 1.6 : 2.6) + helm.alt, helm.z - ahead + helm.vz * 0.35);
     gp.set(ga.x + Math.sin(a) * Math.cos(el) * d, ga.y + Math.sin(el) * d, ga.z + Math.cos(a) * Math.cos(el) * d);
   }
   function snap() { cameraGoal(); camPos.copy(gp); camAt.copy(ga); }
@@ -356,7 +382,6 @@ async function start() {
     const s = helm.boat.spec;
     boatShade(helm.x, helm.z, helm.a, s.wid * 1.7, s.len * 1.12);
     floatStep(dt);
-    rider.step(ui.playing && !fishingTrip.on, helm.x, helm.y + (s.tall || 2.5), helm.z);
     for (const g of bobbing) { const { x, z } = g.position; g.position.y = waveY(x, z, time); g.rotation.z = (waveY(x + 2, z, time) - waveY(x - 2, z, time)) / 5; }
     for (const b of litter) if (!b.got) { b.g.position.set(b.x, waveY(b.x, b.z, time) + 0.12, b.z); b.g.rotation.y = b.a + Math.sin(time * 0.5 + b.a) * 0.6; b.g.rotation.x = Math.sin(time * 1.3 + b.a) * 0.18; }
     if (ui.playing) {
@@ -385,6 +410,7 @@ async function start() {
     camera.position.y = Math.max(camera.position.y, waveY(camPos.x, camPos.z, time) + 1.2);
     if (sea.shoreD(camPos.x, camPos.z) < 2) camera.position.y = Math.max(camera.position.y, 4.5);
     camera.lookAt(camAt);
+    if (inside) helmCamera();
     // Boards between the camera and the boat step aside
     for (const g of sea.rafts) {
       const dx = camera.position.x - helm.x, dz = camera.position.z - helm.z, l = dx * dx + dz * dz || 1;

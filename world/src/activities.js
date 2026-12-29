@@ -7,13 +7,14 @@
  */
 import * as THREE from 'three';
 import { bake, heap } from './extras.js';
+import { FORD, HILL } from './offroad.js';
 
 export const YARD = { x0: -41, x1: 37, z0: 63, z1: 86 }; // on the shore, south of the start
 export const inYard = (x, z, m = 0) => x > YARD.x0 - m && x < YARD.x1 + m && z > YARD.z0 - m && z < YARD.z1 + m;
 const START = { x: 0, z: 66 };
 
 export const JOBS = {
-  rickshaw: 'Taxi rides', car: 'Gate race', truck: 'Carry sand', bus: 'Bus route', plane: 'Sky rings', helicopter: 'Airlift',
+  rickshaw: 'Taxi rides', car: 'Gate race', jeep: '4x4 Trail', truck: 'Carry sand', bus: 'Bus route', plane: 'Sky rings', helicopter: 'Airlift',
   backhoe: 'Load the trailer', excavator: 'Dig a pond', roller: 'Roll the road',
 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -183,6 +184,22 @@ export function makeActivities(w) {
       tiles.forEach((t) => t.set(false));
       return tiles.map((t, i) => ({ x: -30 + i * 8, z: 70, r: 3, say: i ? 'Keep rolling along the stones' : 'Start at the west end of the stones', done: () => t.set(true) }));
     },
+    // The off-road park on the north shore (offroad.js)
+    jeep() {
+      w.place(11, -54, 0); // on the track up to the park, facing north
+      w.gear('low', false, true); w.gear('lock', false, true);
+      left.timed = true;
+      return [
+        { x: 11, z: -61, dock: [11, -61, 0], say: 'Shift the transfer case into 4x4 Low', act: '4x4 Low', time: 1.4, done: () => w.gear('low', true) },
+        { x: 22, z: -65.6, r: 3.2, say: 'Crawl over the logs' },
+        { x: 32.2, z: -72.4, r: 3.2, say: 'Pick a line through the rock garden' },
+        { x: 19, z: -78, dock: [19, -78, Math.PI / 2], say: 'Mud ahead: lock the differentials', act: 'Lock the diffs', time: 1.6, done: () => w.gear('lock', true) },
+        { x: -2.5, z: -78, r: 3.2, say: 'Keep the wheels turning through the mud' },
+        { x: HILL.x, z: HILL.z, y: 1.4, r: 3, tall: 0.8, say: 'Climb over the top of the hill' },
+        { x: FORD.x, z: FORD.z, r: 3.4, say: 'Splash through the river' },
+        { x: -20, z: -63.6, r: 3.2, say: 'Through the finish gate!', done: () => { w.gear('lock', false, true); w.gear('low', false, true); } },
+      ];
+    },
     car() { cones.visible = true; left.timed = true; return GATES.map(([x, z], i) => ({ x, z, r: 2.9, say: i ? (i === GATES.length - 1 ? 'Last gate!' : 'Next gate') : 'The clock starts at the first gate' })); },
     plane() {
       hoops.forEach((h) => { h.visible = true; });
@@ -283,7 +300,7 @@ export function makeActivities(w) {
   tidy();
 
   return {
-    start, quit,
+    start, quit, begin,
     get busy() { return busy >= 0; },
     get target() { return job && !away ? steps[n] : null; },
     /* The pad under the vehicle at p, if it is one of ours. speed keeps it quiet while you race past. */
