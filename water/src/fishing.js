@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { $, clamp, damp, lerp, coarse, LOW, projects, certs, skills, jobs, studies } from './ui.js';
 import { C } from './kit.js';
 import { waveY } from './sea.js';
+import { pbr } from '../../world/src/look.js';
 
 const FISH = [ // backwater fish: Malayalam name, English name, body and belly colour, weight range in kg, length
   ['Karimeen', 'pearl spot', '#5f8a4e', '#d9d48a', 0.2, 0.9, 0.8],
@@ -68,7 +69,7 @@ export function makeFishing({ sea, ui, helm, camera, setBoat, snap, changed }) {
   scene.add(shadows);
 
   /* The fish you land */
-  const fish = new THREE.Group(), skinM = new THREE.MeshLambertMaterial({ color: '#888' }), bellyM = new THREE.MeshLambertMaterial({ color: '#eee' });
+  const fish = new THREE.Group(), skinM = pbr({ color: '#888', pbr: 'paint' }), bellyM = pbr({ color: '#eee', pbr: 'paint' });
   {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.5, 22, 14).scale(0.3, 0.62, 1), skinM), v = new THREE.Mesh(new THREE.SphereGeometry(0.47, 18, 12).scale(0.29, 0.5, 0.92).translate(0, -0.07, -0.02), bellyM);
     const fin = (pts, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([p, q]) => new THREE.Vector2(p, q))), { depth: 0.03, bevelEnabled: false }).rotateY(-Math.PI / 2), skinM); m.position.set(0.015, y, z); fish.add(m); };

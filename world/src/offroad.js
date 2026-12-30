@@ -8,6 +8,7 @@
  * Ground: forward is -z (north), the ground is y = 0, sizes are in metres.
  */
 import * as THREE from 'three';
+import { pbr } from './look.js';
 
 export const TRAIL = { x0: -38, x1: 38, z0: -82, z1: -61 };
 // The dirt track from the Education road up to the park, and the loop around it
@@ -93,7 +94,7 @@ export function buildTrail(w) {
   // Finish gate, checkered
   const [fc, fq] = w.newCanvas(256, 64);
   for (let i = 0; i < 16; i++) for (let j = 0; j < 4; j++) { fq.fillStyle = (i + j) % 2 ? '#1f1a17' : '#fff3d6'; fq.fillRect(i * 16, j * 16, 16, 16); }
-  const fin = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.7), new THREE.MeshLambertMaterial({ map: w.toTexture(fc), side: THREE.DoubleSide }));
+  const fin = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.7), pbr({ map: w.toTexture(fc), side: THREE.DoubleSide }));
   fin.position.set(-20, 3.1, -63.6); fin.rotation.y = Math.PI / 2; scene.add(fin);
   for (const s of [-1, 1]) cyl(scene, 0.1, 0.1, 3.4, wood, -20, 1.7, -63.6 + s * 3, 8);
   staticBox(-20, 1.7, -60.6, 0.3, 3.4, 0.3); staticBox(-20, 1.7, -66.6, 0.3, 3.4, 0.3);

@@ -17,7 +17,6 @@
  *   - Without WebGL the page is still a normal scrolling profile (html.no-webgl).
  */
 import {
-  ACESFilmicToneMapping,
   AdditiveBlending,
   BackSide,
   BoxGeometry,
@@ -43,7 +42,6 @@ import {
   Matrix4,
   Mesh,
   MeshBasicMaterial,
-  MeshLambertMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
   Object3D,
@@ -72,6 +70,7 @@ import {
   WebGLRenderTarget,
 } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { makeGrade, pbr, surface } from '../../world/src/look.js';
 
 const root = document.documentElement;
 root.classList.add('js');
@@ -1279,12 +1278,17 @@ function buildCar(envMap) {
   const glossBlack = new MeshStandardMaterial({ color: '#0d0e12', roughness: 0.28, metalness: 0.5, envMap, envMapIntensity: 0.7 });
   const metal = new MeshStandardMaterial({ color: '#2b2d36', roughness: 0.42, metalness: 0.78, envMap, envMapIntensity: 0.7 });
   const exhaustInner = new MeshBasicMaterial({ color: '#050507' });
+  // PBR detail: flakes and light dust in the paint, brushed metal, grained plastic
+  surface(paint, 'paint', { bump: 1.4, size: 0.5 }); surface(roofPaint, 'paint', { size: 0.5 });
+  surface(graphite, 'rubber', { bump: 0.6, size: 0.5 }); surface(metal, 'metal');
   const bronze = new MeshStandardMaterial({ color: '#c97e42', roughness: 0.32, metalness: 0.82, envMap, envMapIntensity: 0.9 });
   const treadMap = treadTexture();
   treadMap.anisotropy = 4;
   const rubber = new MeshStandardMaterial({ map: treadMap, color: '#d8d8d8', roughness: 0.93, metalness: 0, bumpMap: treadMap, bumpScale: 2.5 });
+  surface(bronze, 'metal'); surface(rubber, 'rubber');
   const rimDark = new MeshStandardMaterial({ color: '#c4cbd6', metalness: 0.88, roughness: 0.24, envMap, envMapIntensity: 1.0 });
   const rimBright = new MeshStandardMaterial({ color: '#eef2f7', metalness: 0.94, roughness: 0.16, envMap, envMapIntensity: 1.05 });
+  surface(rimDark, 'metal', { size: 0.4 }); surface(rimBright, 'metal', { bump: 0.5, size: 0.4 });
   const headMat = new MeshBasicMaterial({ color: '#eef7ff' });
   const drlMat = new MeshBasicMaterial({ color: '#d8f1ff' });
   const amberSideMat = new MeshBasicMaterial({ color: '#ff9624' });
@@ -1485,11 +1489,13 @@ function buildCar(envMap) {
 
   // Cabin shell seen from inside (the body panels are one-sided, so the cabin needs its own trim)
   const headlinerMat = new MeshStandardMaterial({ color: '#34353a', roughness: 0.97, metalness: 0 });
+  surface(dashMat, 'rubber', { size: 0.4 }); surface(dashLeather, 'rubber', { size: 0.4 }); surface(dashTrim, 'metal', { size: 0.4 }); surface(headlinerMat, 'cloth');
   const doorCardMat = new MeshStandardMaterial({ color: '#202329', roughness: 0.7, metalness: 0.08 });
+  surface(doorCardMat, 'rubber', { size: 0.4 });
   const speakerMat = new MeshStandardMaterial({ color: '#0e0f12', roughness: 0.6, metalness: 0.4 });
   addBox(1.86, 0.02, 2.95, headlinerMat, 0, 1.952, -0.62, cockpit); // suede headliner
   // Carpeted floor: covers the solid top of the lower body shell (its bevel reaches y ≈ 1.38)
-  const carpet = addBox(1.84, 0.02, 2.9, new MeshStandardMaterial({ color: '#141518', roughness: 1, metalness: 0 }), 0, 1.392, -0.78, cockpit);
+  const carpet = addBox(1.84, 0.02, 2.9, surface(new MeshStandardMaterial({ color: '#141518', roughness: 1, metalness: 0 }), 'cloth'), 0, 1.392, -0.78, cockpit);
   // A-pillars run along the windscreen edges; trim panel ahead of each front door glass
   [0.885, -0.885].forEach((x) => {
     const pillar = new Mesh(new BoxGeometry(0.13, 0.64, 0.09), headlinerMat);
@@ -2161,8 +2167,7 @@ function initScene() {
 
   let dprCap = LOW ? 1.5 : 2;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, dprCap));
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  const grade = makeGrade(renderer, { low: LOW, still: reduceMotion, exposure: 1.05 });
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const scene = new Scene();
@@ -2262,13 +2267,14 @@ function initScene() {
       polygonOffsetUnits: -2,
     })
   );
+  surface(road.material, 'ground', { bump: 0.7 });
   scene.add(road);
   const shoulderMap = shoulderTexture();
   shoulderMap.repeat.set(5, 6);
   shoulderMap.anisotropy = maxAniso;
   const shoulder = new Mesh(
     ribbon(HALF + 1.6, 0.015, 12),
-    new MeshLambertMaterial({ map: shoulderMap, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
+    pbr({ map: shoulderMap, pbr: 'ground', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })
   );
   scene.add(shoulder);
 
@@ -2286,7 +2292,7 @@ function initScene() {
   const groundMap = groundTexture();
   groundMap.repeat.set(groundSize / 18, groundSize / 18);
   groundMap.anisotropy = maxAniso;
-  const ground = new Mesh(new PlaneGeometry(groundSize, groundSize), new MeshLambertMaterial({ map: groundMap }));
+  const ground = new Mesh(new PlaneGeometry(groundSize, groundSize), pbr({ map: groundMap, pbr: 'ground' }));
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(cx, 0, cz);
   scene.add(ground);
@@ -2523,6 +2529,7 @@ function initScene() {
   const photo = new Image();
   photo.decoding = 'async';
   const boards = [];
+  surface(poleMat, 'metal');
   const boardFrame = new MeshStandardMaterial({ color: '#1b1830', metalness: 0.5, roughness: 0.5 });
   const boardBack = new MeshStandardMaterial({ color: '#141221', roughness: 0.8 });
   const postGeo = new CylinderGeometry(0.16, 0.2, 3.6, 8);
@@ -2569,6 +2576,7 @@ function initScene() {
   const signPostGeo = new CylinderGeometry(0.11, 0.13, 3.2, 8);
   signPostGeo.translate(0, 1.6, 0);
   const signBackMat = new MeshStandardMaterial({ color: '#2b3230', metalness: 0.45, roughness: 0.72 });
+  surface(signBackMat, 'metal');
   const signPoleMat = new MeshStandardMaterial({ color: '#8f989e', metalness: 0.72, roughness: 0.38 });
   const signStartD = stopDist(0) + 12;
   const signEndD = stopDist(S - 1) - 10;
@@ -2704,6 +2712,7 @@ function initScene() {
   const churchWhiteMat = new MeshStandardMaterial({ color: '#f1eee8', roughness: 0.65, metalness: 0.06 });
   const goldMat = new MeshBasicMaterial({ color: '#ffd966' });
   const stainedMat = new MeshBasicMaterial({ color: '#74b9ff' });
+  surface(collegeWallMat, 'plaster'); surface(collegeRoofMat, 'tile'); surface(churchWhiteMat, 'plaster');
   const glassDarkMat = new MeshStandardMaterial({ color: '#1b2838', roughness: 0.25, metalness: 0.65, envMap, envMapIntensity: 0.8 });
   const officeMat = new MeshStandardMaterial({ map: officeWinTex, emissiveMap: officeWinTex, emissive: '#66a8ff', emissiveIntensity: 0.45, roughness: 0.35, metalness: 0.55 });
   const infoparkMat = new MeshStandardMaterial({ map: infoWinTex, emissiveMap: infoWinTex, emissive: '#2cf0d0', emissiveIntensity: 0.52, roughness: 0.28, metalness: 0.62 });
@@ -2913,11 +2922,11 @@ function initScene() {
   const treeN = LOW ? 300 : 680;
   const palmN = Math.round(treeN * 0.55);
   const leafN = treeN - palmN;
-  const trunkMat = new MeshLambertMaterial({ color: '#4d3d30' });
+  const trunkMat = pbr({ color: '#4d3d30', pbr: 'bark' });
   const palmTrunks = new InstancedMesh(palmTrunkGeo, trunkMat, palmN);
-  const palmCrowns = new InstancedMesh(palmCrownGeo, new MeshLambertMaterial({ side: DoubleSide }), palmN);
+  const palmCrowns = new InstancedMesh(palmCrownGeo, pbr({ side: DoubleSide, pbr: 'leaf' }), palmN);
   const leafTrunks = new InstancedMesh(leafTrunkGeo, trunkMat, leafN);
-  const leafCrowns = new InstancedMesh(leafCrownGeo, new MeshLambertMaterial({ flatShading: true }), leafN);
+  const leafCrowns = new InstancedMesh(leafCrownGeo, pbr({ flatShading: true, pbr: 'leaf' }), leafN);
   const palmCols = ['#3f6127', '#4b6c2c', '#36561f', '#58743a'].map((h) => new Color(h));
   const leafCols = ['#27431f', '#305025', '#203b1b', '#39562b', '#2b4b2d'].map((h) => new Color(h));
   const clearOfPlaces = (x, z) => keepClear.every(([kx, kz, kr]) => (kx - x) ** 2 + (kz - z) ** 2 > kr * kr);
@@ -3212,6 +3221,11 @@ function initScene() {
     if (ray.intersectObject(C.car, true).length) horn();
   });
 
+  // Signs and screens used to skip the tone mapping. The last pass covers everything, so they get the light it takes away.
+  const unlit = new Set();
+  scene.traverse((o) => { for (const m of [o.material].flat()) if (m?.toneMapped === false && m.color) unlit.add(m); });
+  unlit.forEach((m) => m.color.multiplyScalar(1.55));
+
   /* Adaptive quality: drop the pixel ratio if frames are slow */
   let slowTime = 0;
   let frameAvg = 16;
@@ -3384,9 +3398,7 @@ function initScene() {
       });
       C.mirrorUnit.visible = !rearInset.g.visible;
     }
-    renderer.setRenderTarget(null);
-
-    renderer.render(scene, camera);
+    grade.render(scene, camera);
     if (rearInset.g.visible) {
       renderer.autoClear = false;
       renderer.render(hudScene, hudCam);

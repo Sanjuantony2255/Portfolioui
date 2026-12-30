@@ -7,6 +7,7 @@
  */
 import * as THREE from 'three';
 import { bake, heap } from './extras.js';
+import { pbr } from './look.js';
 import { FORD, HILL } from './offroad.js';
 
 export const YARD = { x0: -41, x1: 37, z0: 63, z1: 86 }; // on the shore, south of the start
@@ -85,18 +86,18 @@ export function makeActivities(w) {
   { const [c, q] = newCanvas(128, 128); // helicopter pad
     q.fillStyle = '#3b4247'; q.beginPath(); q.arc(64, 64, 62, 0, 7); q.fill(); q.strokeStyle = C.yellow; q.lineWidth = 6; q.beginPath(); q.arc(64, 64, 54, 0, 7); q.stroke();
     q.fillStyle = '#fff'; q.fillRect(38, 32, 12, 64); q.fillRect(78, 32, 12, 64); q.fillRect(44, 58, 40, 12);
-    const m = add(new THREE.Mesh(new THREE.CircleGeometry(3.4, 32).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: toTexture(c), transparent: true })), still); m.position.set(20, 0.03, 68.4); m.receiveShadow = true; }
+    const m = add(new THREE.Mesh(new THREE.CircleGeometry(3.4, 32).rotateX(-Math.PI / 2), pbr({ map: toTexture(c), transparent: true })), still); m.position.set(20, 0.03, 68.4); m.receiveShadow = true; }
   bake(still);
 
   /* ---- Props that the jobs change ---- */
   const pile = heap(play, 3.2, 2.2, 28, 0, 78.6, sandM), cargo = heap(play, 1.7, 0.9, -12, 0.72, 79.4, sandM), soil = heap(play, 2.4, 1.7, 12.4, 0, 78.2, soilM);
-  const decal = (r, paint, y) => { const [c, q] = newCanvas(128, 128); paint(q); const m = add(new THREE.Mesh(new THREE.CircleGeometry(r, 36).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: toTexture(c), transparent: true, depthWrite: false }))); m.position.y = y; m.receiveShadow = true; return m; };
+  const decal = (r, paint, y) => { const [c, q] = newCanvas(128, 128); paint(q); const m = add(new THREE.Mesh(new THREE.CircleGeometry(r, 36).rotateX(-Math.PI / 2), pbr({ map: toTexture(c), transparent: true, depthWrite: false }))); m.position.y = y; m.receiveShadow = true; return m; };
   const round = (stops) => (q) => { const g = q.createRadialGradient(64, 64, 4, 64, 64, 63); for (const [p, c] of stops) g.addColorStop(p, c); q.fillStyle = g; q.fillRect(0, 0, 128, 128); };
   const pit = decal(3.1, round([[0, '#1d100a'], [0.6, '#3a2114'], [0.82, '#6d4128'], [0.9, '#a8683f'], [1, 'rgba(168,104,63,0)']]), 0.03), pond = decal(2.5, round([[0, '#1c7f93'], [0.8, '#48b8b6'], [0.94, '#dff7ee'], [1, 'rgba(223,247,238,0)']]), 0.05);
   pit.position.set(8, 0.03, 79.6); pond.position.set(8, 0.05, 79.6);
   const strip = add(new THREE.Group()), tiles = [];
   { // the road to roll: rough stones that turn into tar
-    const paint = (smooth) => { const [c, q] = newCanvas(256, 160); q.fillStyle = smooth ? '#3d4145' : '#8b8177'; q.fillRect(0, 0, 256, 160); for (let i = 0; i < 520; i++) { const s = smooth ? 1.5 : 3 + Math.random() * 7; q.fillStyle = smooth ? `rgba(255,255,255,${Math.random() * 0.12})` : ['#6b635b', '#a59b8f', '#514a44', '#bdb3a6'][i % 4]; q.beginPath(); q.arc(Math.random() * 256, Math.random() * 160, s, 0, 7); q.fill(); } if (smooth) { q.fillStyle = C.cream; q.fillRect(78, 75, 100, 9); } return new THREE.MeshLambertMaterial({ map: toTexture(c) }); };
+    const paint = (smooth) => { const [c, q] = newCanvas(256, 160); q.fillStyle = smooth ? '#3d4145' : '#8b8177'; q.fillRect(0, 0, 256, 160); for (let i = 0; i < 520; i++) { const s = smooth ? 1.5 : 3 + Math.random() * 7; q.fillStyle = smooth ? `rgba(255,255,255,${Math.random() * 0.12})` : ['#6b635b', '#a59b8f', '#514a44', '#bdb3a6'][i % 4]; q.beginPath(); q.arc(Math.random() * 256, Math.random() * 160, s, 0, 7); q.fill(); } if (smooth) { q.fillStyle = C.cream; q.fillRect(78, 75, 100, 9); } return pbr({ map: toTexture(c) }); };
     const rough = paint(false), tar = paint(true), geo = new THREE.PlaneGeometry(8, 5).rotateX(-Math.PI / 2);
     for (let i = 0; i < 8; i++) { const m = add(new THREE.Mesh(geo, rough), strip); m.position.set(-30 + i * 8, 0.025, 70); m.receiveShadow = true; tiles.push({ set: (done) => { m.material = done ? tar : rough; } }); }
   }
@@ -104,7 +105,7 @@ export function makeActivities(w) {
   GATES.forEach(([x, z], i) => { const a = i ? Math.atan2(x - GATES[i - 1][0], z - GATES[i - 1][1]) : Math.PI / 2; for (const s of both) { const px = x + Math.cos(a) * s * 2.6, pz = z - Math.sin(a) * s * 2.6; cyl(cones, 0.05, 0.3, 1, '#ff6a2b', px, 0.5, pz, 12); cyl(cones, 0.15, 0.2, 0.2, '#ffffff', px, 0.6, pz, 12); box(cones, 0.7, 0.07, 0.7, '#ff6a2b', px, 0.04, pz); } });
   bake(cones);
   const RINGS = [[52, 11, 66], [76, 13, 30], [72, 14, -30], [30, 14, -76], [-30, 14, -76], [-76, 13, -26], [-72, 12, 32], [-30, 10, 70]];
-  const hoops = RINGS.map(([x, y, z], i) => { const [nx, , nz] = RINGS[(i + 1) % 8], m = add(new THREE.Mesh(new THREE.TorusGeometry(5, 0.45, 10, 40), new THREE.MeshLambertMaterial({ color: C.yellow, emissive: '#ff9d00', emissiveIntensity: 0.35 }))); m.position.set(x, y, z); const [px, , pz] = i ? RINGS[i - 1] : [-20, 0, 67]; m.rotation.y = Math.atan2(nx - px, nz - pz); return m; });
+  const hoops = RINGS.map(([x, y, z], i) => { const [nx, , nz] = RINGS[(i + 1) % 8], m = add(new THREE.Mesh(new THREE.TorusGeometry(5, 0.45, 10, 40), pbr({ color: C.yellow, emissive: '#ff9d00', emissiveIntensity: 0.35 }))); m.position.set(x, y, z); const [px, , pz] = i ? RINGS[i - 1] : [-20, 0, 67]; m.rotation.y = Math.atan2(nx - px, nz - pz); return m; });
 
   const person = (color, seated) => {
     const g = new THREE.Group(), skin = mat('#8d5a3a'), y = seated ? 0.2 : 0.8;

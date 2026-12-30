@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { heap } from './extras.js';
+import { coated, pbr } from './look.js';
 import { buildMachine } from './machines.js';
 
 export const VEHICLES = {
@@ -70,7 +71,7 @@ export const VEHICLES = {
 
 /* kit: helpers and shared materials from world.js. Returns the parts world.js moves every frame. */
 export function buildVehicle(kind, kit) {
-  const { C, mat, box, cyl, signTexture, headMat, tailMat, indicators, indicatorGlow, meterTex, lampGlow, lampBeam } = kit;
+  const { C, mat, box, cyl, signTexture, headMat, tailMat, indicators, indicatorGlow, meterTex, lampGlow, lampBeam } = coated(kit);
   const spec = VEHICLES[kind];
   const group = new THREE.Group();
   group.rotation.y = Math.PI / 2;
@@ -121,7 +122,7 @@ export function buildVehicle(kind, kit) {
   };
   const headlamp = (x, y, z, r) => { cyl(group, r, r, 0.08, headMat, x, y, z, 16).rotation.x = Math.PI / 2; };
   const face = (tex, w, h, x, y, z, ry) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), pbr({ map: tex }));
     m.position.set(x, y, z);
     m.rotation.y = ry;
     group.add(m);
@@ -212,7 +213,7 @@ export function buildVehicle(kind, kit) {
     side([[-1.95, 0.32], [-1.9, 0.24], [1.86, 0.22], [1.98, 0.36], [1.99, 0.56], [1.9, 0.7], [1.3, 0.8], [0.8, 0.86], [-1.35, 0.92], [-1.86, 0.92], [-1.98, 0.72]], 1.76, paint, 0.07);
     side([[-1.99, 0.27], [-1.99, 0.42], [1.99, 0.4], [1.99, 0.25]], 1.66, black, 0.03); // bumpers and sills
     for (const z of [-1.24, 1.2]) cyl(group, 0.42, 0.42, 1.79, black, 0, 0.37, z, 24).rotation.z = Math.PI / 2; // wheel arches
-    const cabin = side([[0.82, 0.86], [0.05, 1.34], [-0.9, 1.36], [-1.42, 0.93]], 1.46, new THREE.MeshLambertMaterial({ color: '#8fc3d2', transparent: true, opacity: 0.4 }), 0.02);
+    const cabin = side([[0.82, 0.86], [0.05, 1.34], [-0.9, 1.36], [-1.42, 0.93]], 1.46, pbr({ color: '#8fc3d2', transparent: true, opacity: 0.4 }), 0.02);
     cabin.castShadow = false;
     hide.push(cabin);
     hide.push(side([[0.08, 1.33], [-0.93, 1.35], [-0.86, 1.41], [0.02, 1.4]], 1.44, paint, 0.03)); // roof, open from the driver's seat
@@ -443,7 +444,7 @@ export function buildVehicle(kind, kit) {
     };
     taper(side([[-3.2, 1.28], [-1.2, 0.74], [0.4, 0.68], [1.9, 0.76], [2.22, 0.95], [2.26, 1.3], [2.1, 1.5], [1.0, 1.62], [0.5, 1.64], [-1.0, 1.64], [-3.2, 1.52]], 1.1, paint, 0.08));
     taper(side([[-3.1, 1.32], [-1.1, 1.12], [2.26, 1.02], [2.27, 1.16], [-1.1, 1.26], [-3.1, 1.42]], 1.13, trim, 0.01));
-    const cabin = side([[1.0, 1.6], [0.45, 2.12], [-0.65, 2.12], [-1.2, 1.6]], 0.98, new THREE.MeshLambertMaterial({ color: '#7fb7c6', transparent: true, opacity: 0.55 }), 0.03);
+    const cabin = side([[1.0, 1.6], [0.45, 2.12], [-0.65, 2.12], [-1.2, 1.6]], 0.98, pbr({ color: '#7fb7c6', transparent: true, opacity: 0.55 }), 0.03);
     cabin.castShadow = false;
     hide.push(cabin);
     for (const s of [-1, 1]) {
@@ -488,7 +489,7 @@ export function buildVehicle(kind, kit) {
     const paint = mat('#f4f5f7'), blue = mat('#1f3f8f'), tipC = mat(C.yellow), sky = mat('#4fa3d9');
     side([[-1.35, 0.72], [0.9, 0.6], [1.55, 0.68], [1.9, 0.92], [1.95, 1.12], [1.7, 1.2], [-1.35, 1.22]], 1.4, blue, 0.12); // belly
     side([[-1.36, 1.16], [1.88, 1.1], [1.86, 1.2], [-1.36, 1.26]], 1.43, sky, 0.01); // stripe
-    const cabin = side([[0.1, 1.18], [1.72, 1.18], [1.5, 1.6], [1.0, 1.95], [0.1, 2.06]], 1.3, new THREE.MeshLambertMaterial({ color: '#7fb7c6', transparent: true, opacity: 0.5 }), 0.08);
+    const cabin = side([[0.1, 1.18], [1.72, 1.18], [1.5, 1.6], [1.0, 1.95], [0.1, 2.06]], 1.3, pbr({ color: '#7fb7c6', transparent: true, opacity: 0.5 }), 0.08);
     cabin.castShadow = false;
     hide.push(cabin);
     side([[-1.35, 1.2], [0.14, 1.2], [0.14, 2.07], [-0.55, 2.12], [-1.35, 1.72]], 1.36, paint, 0.1); // cabin and engine bay

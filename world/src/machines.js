@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { heap } from './extras.js';
+import { pbr } from './look.js';
 
 const { smoothstep } = THREE.MathUtils;
 /* Value at p along [[p, value], ...], easing between the points */
@@ -17,7 +18,7 @@ const key = (p, pts) => {
 const both = [-1, 1];
 
 export function buildMachine(kind, { group, out, spec, C, mat, box, cyl, side, addWheel, indicator, headlamp, face, driver, cockpit, signTexture, plate, black, dark, chrome, tailMat }) {
-  const yellow = mat('#ffb511'), steel = mat('#8d979c'), glass = () => new THREE.MeshLambertMaterial({ color: '#9fd3de', transparent: true, opacity: 0.4, depthWrite: false });
+  const yellow = mat('#ffb511'), steel = mat('#8d979c'), glass = () => pbr({ color: '#9fd3de', transparent: true, opacity: 0.4, depthWrite: false });
   const pivot = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
   const rod = (parent, a, b, w, m) => { // a square bar from a to b, both [y, z] at x
     const [x, y0, z0] = a, [, y1, z1] = b, l = Math.hypot(y1 - y0, z1 - z0), r = box(parent, w, w, l, m, x, (y0 + y1) / 2, (z0 + z1) / 2);

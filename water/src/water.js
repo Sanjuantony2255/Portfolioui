@@ -15,6 +15,7 @@ import LETTERS from '../../world/src/letters.json';
 import { makeAutoplay } from '../../world/src/autoplay.js';
 import { $, $$, root, clamp, damp, coarse, LOW, projects, certs, skills, jobs, studies, makeUI } from './ui.js';
 import { bake } from '../../world/src/extras.js';
+import { pbr } from '../../world/src/look.js';
 import { C, DISPLAY } from './kit.js';
 import { makeSea, startRenderer, waveY } from './sea.js';
 import { buildBoat, makeHelm } from './boats.js';
@@ -136,7 +137,7 @@ async function start() {
     };
     draw(null);
     const img = new Image(); img.onload = () => draw(img); img.src = s.img;
-    const m = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 1.7), new THREE.MeshLambertMaterial({ map: tex }));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 1.7), pbr({ map: tex }));
     const ring = Math.floor(i / 6), k = i % 6;
     float(m, 20 + (k - 2.5) * 2.7 + (ring % 2) * 0.8, 58.5 + ring * 3, 1.05, 0.42, { heavy: 0.7 });
   });

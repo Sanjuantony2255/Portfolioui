@@ -4,9 +4,10 @@
  */
 import * as THREE from 'three';
 import { C } from './kit.js';
+import { coated, pbr } from '../../world/src/look.js';
 
 export function buildBig(kind, { g, sea, hull, person, lamp }) {
-  const { mat, box, cyl, signTexture, lampMat, newCanvas, toTexture, fitText } = sea;
+  const { mat, box, cyl, signTexture, lampMat, newCanvas, toTexture, fitText } = coated(sea);
   const white = '#f4f6f2', dark = '#23303a', steel = '#8c98a0', glass = mat('#2b4756');
   // Side profile as [forward, up] points, extruded across the width
   const side = (pts, w, paint, bevel = 0.05, x = 0) => {
@@ -18,7 +19,7 @@ export function buildBig(kind, { g, sea, hull, person, lamp }) {
     return m;
   };
   const board = (text, w, h, x, y, z, ry, opts) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: signTexture(text, w, h, opts) }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), pbr({ map: signTexture(text, w, h, opts) }));
     m.position.set(x, y, z); m.rotation.y = ry;
     g.add(m);
   };
@@ -30,7 +31,7 @@ export function buildBig(kind, { g, sea, hull, person, lamp }) {
   const both = [-1, 1];
 
   if (kind === 'metro') {
-    const teal = '#12a3a0', clear = new THREE.MeshLambertMaterial({ color: '#a9dfe6', transparent: true, opacity: 0.42, depthWrite: false });
+    const teal = '#12a3a0', clear = pbr({ color: '#a9dfe6', transparent: true, opacity: 0.42, depthWrite: false });
     for (const s of both) hull({ L: 14.6, W: 1.35, H: 0.8, D: 0.45, paint: white, rim: teal, rise: 0.2, blunt: 0.75, sharp: 0.4, x: s * 1.5, deck: false });
     box(g, 4.3, 0.2, 13, '#d3dedd', 0, 0.92, 0.3);
     side([[-5, 1], [4.3, 1], [4.7, 1.62], [-5, 1.62]], 4.1, teal);
@@ -89,7 +90,7 @@ export function buildBig(kind, { g, sea, hull, person, lamp }) {
     box(g, 2.6, 0.08, 0.12, steel, 0, 0.42, -1.5); box(g, 2.6, 0.08, 0.12, steel, 0, 0.42, 1.3);
     taper(side([[-4.2, 2.18], [-1.6, 1.5], [0.4, 1.38], [2.5, 1.5], [2.95, 1.75], [2.98, 2.15], [2.7, 2.42], [1.6, 2.56], [-1.4, 2.58], [-4.2, 2.5]], 1.3, C.yellow, 0.08));
     taper(side([[-4.1, 2.26], [-1.5, 1.98], [2.96, 1.8], [2.97, 1.92], [-1.5, 2.1], [-4.1, 2.36]], 1.33, C.red, 0.01));
-    side([[1.85, 2.5], [1.15, 3.22], [-1.1, 3.22], [-1.9, 2.5]], 1.14, new THREE.MeshLambertMaterial({ color: '#9fd3de', transparent: true, opacity: 0.42, depthWrite: false }), 0.02).castShadow = false;
+    side([[1.85, 2.5], [1.15, 3.22], [-1.1, 3.22], [-1.9, 2.5]], 1.14, pbr({ color: '#9fd3de', transparent: true, opacity: 0.42, depthWrite: false }), 0.02).castShadow = false;
     box(g, 9, 0.16, 1.6, C.cream, 0, 3.28, 0); box(g, 9, 0.165, 0.18, C.red, 0, 3.28, 0.5, false);
     box(g, 3.5, 0.09, 0.85, C.cream, 0, 2.46, 3.85);
     side([[-3.2, 2.45], [-4.0, 3.75], [-4.4, 3.75], [-4.35, 2.3]], 0.1, C.red, 0.02);
@@ -139,7 +140,7 @@ export function buildBig(kind, { g, sea, hull, person, lamp }) {
     // His name along the deck
     const [c, q] = newCanvas(1024, 160);
     q.fillStyle = '#fff'; fitText(q, 'SANJU ANTONY', 512, 80, 1000, 150, 140);
-    const name = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 1.3).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), new THREE.MeshLambertMaterial({ map: toTexture(c), transparent: true, depthWrite: false }));
+    const name = new THREE.Mesh(new THREE.PlaneGeometry(8.4, 1.3).rotateX(-Math.PI / 2).rotateY(Math.PI / 2), pbr({ map: toTexture(c), transparent: true, depthWrite: false }));
     name.position.set(-3.75, y + 0.02, -0.6); g.add(name);
     for (const s of both) board('SANJU ANTONY', 4.6, 0.7, s * 3.04, 1.45, 1, s * Math.PI / 2, { bg: '#5f6c74', a: '#5f6c74', b: '#5f6c74' });
     person(-1.5, y, -6.4, C.blue, { stand: true, cap: '#f07a26' });

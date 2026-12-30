@@ -46,7 +46,7 @@ node tools/check-site.mjs
 
 ## Build tools (only for editing the 3D, Drive, World or Water source)
 
-The pages load committed bundles, so nothing has to be built to deploy. After editing anything in `3d/src`, `drive/src`, `world/src` or `water/src` (Water also uses `world/src/extras.js` and `autoplay.js`), rebuild from the repository root and commit the updated `.min.js` file:
+The pages load committed bundles, so nothing has to be built to deploy. After editing anything in `3d/src`, `drive/src`, `world/src` or `water/src` (Water also uses `world/src/extras.js` and `autoplay.js`; Drive, World and Water all use `world/src/look.js`), rebuild from the repository root and commit the updated `.min.js` file:
 
 ```
 npm install
@@ -126,6 +126,7 @@ Files:
 - `world/src/offroad.js` — the 4x4 Trail: its layout, ground paint, obstacles, and where the mud and river are
 - `world/src/activities.js` — the job of each vehicle (the Jeep's is the 4x4 Trail)
 - `world/src/autoplay.js` — the self-driving tour
+- `world/src/look.js` — the realistic look shared with Drive and Water: PBR surfaces painted by code, water, sky reflections, and the last pass (ACES tone mapping, cool shadows, warm highlights, vignette, film grain)
 - `world/assets/js/world.min.js` — the bundled copy the page loads; rebuild with `npm run build:world`
 - `world/assets/fonts` — Baloo Chettan 2, under the SIL Open Font License
 

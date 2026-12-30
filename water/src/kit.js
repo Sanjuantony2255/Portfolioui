@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { LOW, clamp } from './ui.js';
 import { startSize } from '../../world/src/extras.js';
+import { pbr, upright } from '../../world/src/look.js';
 
 export const C = {
   grass: '#7fae4a', grassDark: '#6a9a3d', sand: '#ecd29a', earth: '#b9552f', earthDark: '#9a4326',
@@ -18,15 +19,15 @@ export function makeKit(maxAniso) {
   const matCache = new Map();
   const mat = (color, extra) => {
     const key = color + JSON.stringify(extra || {});
-    if (!matCache.has(key)) matCache.set(key, new THREE.MeshLambertMaterial({ color, ...extra }));
+    if (!matCache.has(key)) matCache.set(key, pbr({ color, ...extra }));
     return matCache.get(key);
   };
   const glow = []; // materials that light up at night
-  const lampMat = new THREE.MeshLambertMaterial({ color: '#ffe9b0', emissive: '#ffb84a', emissiveIntensity: 0 });
+  const lampMat = pbr({ color: '#ffe9b0', emissive: '#ffb84a', emissiveIntensity: 0 });
   glow.push({ m: lampMat, day: 0, night: 1.6 });
 
   function box(parent, w, h, d, color, x = 0, y = 0, z = 0, cast = true) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), color.isMaterial ? color : mat(color));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), color.isMaterial ? color : mat(color, upright(color, h > w && h > d)));
     m.position.set(x, y, z);
     m.castShadow = cast;
     m.receiveShadow = true;
@@ -34,7 +35,7 @@ export function makeKit(maxAniso) {
     return m;
   }
   function cyl(parent, r1, r2, h, color, x = 0, y = 0, z = 0, seg = 14) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), color.isMaterial ? color : mat(color));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), color.isMaterial ? color : mat(color, upright(color, h > r1 * 2)));
     m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true;
     parent.add(m);
@@ -113,7 +114,7 @@ export function makeKit(maxAniso) {
     return toTexture(c);
   }
   function panel(parent, tex, w, h, x, y, z, back = C.wood) {
-    const front = new THREE.MeshLambertMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0 });
+    const front = pbr({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0 });
     glow.push({ m: front, day: 0.06, night: 0.62 });
     const side = mat(back);
     // Wooden faces first, the painted one last: two draw calls instead of six

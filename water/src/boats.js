@@ -8,6 +8,7 @@ import { C } from './kit.js';
 import { clamp, damp } from './ui.js';
 import { waveY } from './sea.js';
 import { bake } from '../../world/src/extras.js';
+import { pbr } from '../../world/src/look.js';
 import { buildBig } from './fleet.js';
 
 /* base works like a wheelbase: longer boats turn wider. tall is how high the boat stands. */
@@ -88,7 +89,7 @@ export function buildBoat(kind, sea) {
     hull({ L: 6.4, W: 2.3, H: 0.72, D: 0.34, paint: '#f6f3ea', rim: C.red, rise: 0.32, blunt: 0.86, sharp: 0.62, floor: 0.3 });
     const deck = new THREE.Shape([[-0.98, 0], [0.98, 0], [0.62, 1.25], [0.02, 2.05], [-0.02, 2.05], [-0.62, 1.25]].map(([x, y]) => new THREE.Vector2(x, y)));
     const d = new THREE.Mesh(new THREE.ExtrudeGeometry(deck, { depth: 0.05, bevelEnabled: false }).rotateX(-Math.PI / 2), mat(C.red)); d.position.set(0, 0.74, -0.85); d.rotation.x = 0.07; d.castShadow = true; g.add(d);
-    const glass = box(g, 1.7, 0.5, 0.04, new THREE.MeshLambertMaterial({ color: '#8fd0dc', transparent: true, opacity: 0.55 }), 0, 1.06, -0.72, false); glass.rotation.x = 0.55;
+    const glass = box(g, 1.7, 0.5, 0.04, pbr({ color: '#8fd0dc', transparent: true, opacity: 0.55 }), 0, 1.06, -0.72, false); glass.rotation.x = 0.55;
     for (const x of [-0.48, 0.48]) { box(g, 0.6, 0.16, 0.56, '#f6f3ea', x, 0.58, 0.45); box(g, 0.6, 0.56, 0.14, C.red, x, 0.84, 0.76); }
     box(g, 1.9, 0.3, 0.6, '#f6f3ea', 0, 0.56, 2.05);
     box(g, 1.6, 0.18, 0.2, ink, 0, 0.84, -0.42);
@@ -115,7 +116,7 @@ export function buildBoat(kind, sea) {
       for (const z of [-3.6, -2.4]) cyl(g, 0.06, 0.06, 1.7, C.wood, k * 1.4, 1.5, z, 8);
       box(g, 0.05, 0.3, 6.5, C.red, k * 1.47, 0.9, 1.1, false);
     }
-    const name = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.55), new THREE.MeshLambertMaterial({ map: signTexture('SANJU ANTONY', 4.4, 1.05, { bg: C.green }) })); name.position.set(0, 1.62, 4.42); g.add(name);
+    const name = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.55), pbr({ map: signTexture('SANJU ANTONY', 4.4, 1.05, { bg: C.green }) })); name.position.set(0, 1.62, 4.42); g.add(name);
     box(g, 1.1, 0.2, 0.7, C.blue, 0, 1.0, -3.0); box(g, 1.1, 0.5, 0.12, C.blue, 0, 1.25, -2.6);
     person(0.75, 0.76, -4.0, C.cream, { stand: true, cap: '#e5702a' });
     lamp(0, 2.3, -5.4);

@@ -27,6 +27,7 @@ import { makeAutoplay } from './autoplay.js';
 import { JOBS, inYard, makeActivities, paintYard } from './activities.js';
 import { HEAD, buildTrail, fordAt, inTrail, mudAt, paintTrail } from './offroad.js';
 import { bake, mapLabel, startSize } from './extras.js';
+import { coated, makeGrade, pbr, skyLight, upright, waterPbr } from './look.js';
 
 const root = document.documentElement;
 const $ = (s, r = document) => r.querySelector(s);
@@ -80,7 +81,7 @@ const jobs = $$('#experience .timeline > li').map((el) => ({
 const canvas = $('#world');
 let renderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 } catch {
   renderer = null;
 }
@@ -101,6 +102,7 @@ async function start() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, LOW ? 1.5 : 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  const grade = makeGrade(renderer, { low: LOW, still: reduceMotion, exposure: 0.88 }); // smooths the edges too
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const scene = new THREE.Scene();
@@ -116,6 +118,11 @@ async function start() {
   Object.assign(sun.shadow.camera, { left: -S, right: S, top: S, bottom: -S, near: 1, far: 120 });
   sun.shadow.normalBias = 0.05;
   scene.add(hemi, sun, sun.target);
+  const sunDir = new THREE.Vector3(-0.5, 0.6, 0.45);
+  const SKYLIGHT = {
+    day: skyLight(renderer, { top: '#5f9fd0', horizon: '#dff0ee', ground: '#8a8458', sun: '#fff0cf', sunDir }),
+    night: skyLight(renderer, { top: '#0b1436', horizon: '#2b3a70', ground: '#10142a', sun: '#b8c8ff', sunDir, power: 3 }),
+  };
 
   /* ---------------- Physics world ---------------- */
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -18, 0) });
@@ -179,15 +186,15 @@ async function start() {
   const matCache = new Map();
   const mat = (color, extra) => {
     const key = color + JSON.stringify(extra || {});
-    if (!matCache.has(key)) matCache.set(key, new THREE.MeshLambertMaterial({ color, ...extra }));
+    if (!matCache.has(key)) matCache.set(key, pbr({ color, ...extra }));
     return matCache.get(key);
   };
   const glow = []; // materials that light up at night
-  const lampMat = new THREE.MeshLambertMaterial({ color: '#ffe9b0', emissive: '#ffb84a', emissiveIntensity: 0 });
+  const lampMat = pbr({ color: '#ffe9b0', emissive: '#ffb84a', emissiveIntensity: 0 });
   glow.push({ m: lampMat, day: 0, night: 1.6 });
 
   function box(parent, w, h, d, color, x = 0, y = 0, z = 0, cast = true) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), color.isMaterial ? color : mat(color));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), color.isMaterial ? color : mat(color, upright(color, h > w && h > d)));
     m.position.set(x, y, z);
     m.castShadow = cast;
     m.receiveShadow = true;
@@ -195,7 +202,7 @@ async function start() {
     return m;
   }
   function cyl(parent, r1, r2, h, color, x = 0, y = 0, z = 0, seg = 14) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), color.isMaterial ? color : mat(color));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, h, seg), color.isMaterial ? color : mat(color, upright(color, h > r1 * 2)));
     m.position.set(x, y, z);
     m.castShadow = m.receiveShadow = true;
     parent.add(m);
@@ -274,7 +281,7 @@ async function start() {
     return toTexture(c);
   }
   function panel(parent, tex, w, h, x, y, z, back = C.wood) {
-    const front = new THREE.MeshLambertMaterial({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0 });
+    const front = pbr({ map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0 });
     glow.push({ m: front, day: 0.06, night: 0.62 });
     const side = mat(back);
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), [side, side, side, side, front, side]);
@@ -469,42 +476,35 @@ async function start() {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: toTexture(gc) }));
+    const m = new THREE.Mesh(geo, pbr({ map: toTexture(gc), pbr: 'ground' }));
     m.receiveShadow = true;
     scene.add(m);
   }
 
   /* ---------------- Water: rings of foam that follow the shore ---------------- */
-  const waterU = {
-    uTime: { value: 0 }, uNight: { value: 0 },
-    uFog: { value: scene.fog.color }, uNear: { value: scene.fog.near }, uFar: { value: scene.fog.far },
-  };
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2),
-    new THREE.ShaderMaterial({
-      uniforms: waterU,
-      vertexShader: 'varying vec3 vW; varying float vD; void main(){ vec4 w = modelMatrix*vec4(position,1.); vW=w.xyz; vec4 v=viewMatrix*w; vD=-v.z; gl_Position=projectionMatrix*v; }',
-      fragmentShader: `
-        varying vec3 vW; varying float vD;
-        uniform float uTime, uNight, uNear, uFar; uniform vec3 uFog;
-        void main(){
-          float t = atan(vW.z, vW.x);
-          float d = length(vW.xz) - (98. + 4.*sin(3.*t+1.) + 3.*sin(5.*t));
-          float wob = sin(t*40.+uTime*.7)*.35 + sin(t*73.-uTime*.5)*.25;
-          vec3 col = mix(vec3(.36,.76,.70), vec3(.07,.42,.50), smoothstep(0., 26., d));
-          float band = fract((d+wob)/5. - uTime*.12);
-          float foam = smoothstep(.0,.05,band)*(1.-smoothstep(.10,.16,band))*(1.-smoothstep(2.,15.,d));
-          foam = max(foam, 1.-smoothstep(.4,1.1,abs(d+wob-.4)));
-          vec2 q = vW.xz*.22; float s = sin(q.x+uTime*.6)*sin(q.y*1.7-uTime*.4+sin(q.x*.6)*2.);
-          col += smoothstep(.93,.97,s)*.16;
-          col = mix(col, vec3(.96,1.,.95), foam*.85);
-          col = mix(col, col*vec3(.16,.22,.42), uNight);
-          col = pow(col, vec3(2.2));
-          gl_FragColor = vec4(mix(col, uFog, smoothstep(uNear,uFar,vD)), 1.);
-          #include <colorspace_fragment>
-        }`,
-    }),
-  );
+  const waterU = { uTime: { value: 0 }, uNight: { value: 0 } };
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(1600, 1600).rotateX(-Math.PI / 2), waterPbr({
+    uniforms: waterU,
+    pars: 'uniform float uTime, uNight;',
+    fragment: `
+      float t = atan(vW.z, vW.x), T = uTime;
+      float d = length(vW.xz) - (98. + 4.*sin(3.*t+1.) + 3.*sin(5.*t));
+      float wob = sin(t*40.+T*.7)*.35 + sin(t*73.-T*.5)*.25;
+      // shallow and clear near the sand, deep further out
+      wC = mix(vec3(.50,.80,.70), vec3(.13,.55,.58), smoothstep(-1., 9., d));
+      wC = mix(wC, vec3(.04,.30,.40), smoothstep(6., 40., d));
+      float band = fract((d+wob)/5. - T*.12);
+      wF = smoothstep(.0,.05,band)*(1.-smoothstep(.10,.16,band))*(1.-smoothstep(2.,15.,d));
+      wF = max(wF, 1.-smoothstep(.4,1.1,abs(d+wob-.4)))*.85;
+      wC = mix(wC, vec3(.96,1.,.95), wF);
+      // ripples: long ones, then small ones that fade with distance
+      vec2 p = vW.xz + vec2(sin(vW.z*.5+T*.5), sin(vW.x*.45-T*.4))*.8;
+      float near = 1./(1.+wFar*.02);
+      vec2 g = vec2(.05,.03)*cos(dot(p,vec2(.5,.3))+T*1.1)+vec2(-.03,.05)*cos(dot(p,vec2(-.35,.62))+T*1.3);
+      g += near*(vec2(.10,.05)*cos(dot(p,vec2(1.7,.9))+T*2.)+vec2(-.05,.10)*cos(dot(p,vec2(-1.1,2.1))+T*2.4)+vec2(.07,.08)*cos(dot(p,vec2(3.1,3.7))-T*2.9)+vec2(.06,-.05)*cos(dot(p,vec2(5.9,-4.5))+T*3.5));
+      wN = normalize(vec3(-g.x, 1., -g.y));`,
+  }));
+  water.receiveShadow = true;
   water.position.y = -0.62;
   scene.add(water);
 
@@ -852,7 +852,7 @@ async function start() {
       grp.add(body);
       box(grp, w + 0.02, 1.9, 0.72, '#fbf6e8', 0, 0.95, 0);
       const tx = toTexture(c);
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.94, w * 0.79), new THREE.MeshLambertMaterial({ map: tx, emissive: '#fff', emissiveMap: tx, emissiveIntensity: 0 }));
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.94, w * 0.79), pbr({ map: tx, emissive: '#fff', emissiveMap: tx, emissiveIntensity: 0 }));
       glow.push({ m: face.material, day: 0.04, night: 0.5 });
       face.position.set(0, 2.05, 0.375);
       grp.add(face);
@@ -923,7 +923,7 @@ async function start() {
         };
         draw(null);
         const t = toTexture(c);
-        mover(new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshLambertMaterial({ map: t })),
+        mover(new THREE.Mesh(new THREE.BoxGeometry(s, s, s), pbr({ map: t })),
           new CANNON.Box(new CANNON.Vec3(s / 2, s / 2, s / 2)), 5, 14 + (j - (n - 1) / 2) * (s + 0.06), s / 2 + r * (s + 0.002), 35);
         lazyArt.push({ x: 14, z: 35, go: () => loadImage(sk.img).then((im) => { draw(im); t.needsUpdate = true; }).catch(() => {}) });
       }
@@ -950,7 +950,7 @@ async function start() {
     const [bc, bq] = newCanvas(256, 128);
     bq.fillStyle = C.blue; bq.fillRect(0, 0, 256, 128);
     bq.fillStyle = C.yellow; bq.fillRect(0, 50, 256, 26);
-    ball = mover(new THREE.Mesh(new THREE.SphereGeometry(0.95, 28, 18), new THREE.MeshLambertMaterial({ map: toTexture(bc) })), new CANNON.Sphere(0.95), 12, -30, 0.95, -5, { damping: 0.05 });
+    ball = mover(new THREE.Mesh(new THREE.SphereGeometry(0.95, 28, 18), pbr({ map: toTexture(bc) })), new CANNON.Sphere(0.95), 12, -30, 0.95, -5, { damping: 0.05 });
     for (const s of [-1, 1]) {
       box(scene, 0.35, 0.5, 30, C.wood, -30 + s * 3.75, 0.25, -13);
       staticBox(-30 + s * 3.75, 0.25, -13, 0.35, 0.5, 30);
@@ -978,7 +978,7 @@ async function start() {
     fq.fillStyle = '#ffffff'; fq.fillRect(0, 0, 256, 128);
     fq.fillStyle = C.ink;
     for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) { fq.beginPath(); fq.arc(20 + i * 43 + (j % 2) * 21, 22 + j * 42, 11, 0, 7); fq.fill(); }
-    football = mover(new THREE.Mesh(new THREE.SphereGeometry(0.9, 24, 16), new THREE.MeshLambertMaterial({ map: toTexture(fc) })), new CANNON.Sphere(0.9), 2.5, -68, 0.9, -8, { damping: 0.22 });
+    football = mover(new THREE.Mesh(new THREE.SphereGeometry(0.9, 24, 16), pbr({ map: toTexture(fc) })), new CANNON.Sphere(0.9), 2.5, -68, 0.9, -8, { damping: 0.22 });
     for (const s of [-1, 1]) {
       box(scene, 0.25, 3, 0.25, '#ffffff', -68 + s * 4, 1.5, -24);
       staticBox(-68 + s * 4, 1.5, -24, 0.25, 3, 0.25);
@@ -1140,11 +1140,11 @@ async function start() {
   model.position.y = -0.42;
   car.add(model);
   scene.add(car);
-  const headMat = new THREE.MeshLambertMaterial({ color: '#fff6da', emissive: '#ffe6a8', emissiveIntensity: 0.05 });
-  const tailMat = new THREE.MeshLambertMaterial({ color: '#c01f1f', emissive: '#ff2a1a', emissiveIntensity: 0.2 });
+  const headMat = pbr({ color: '#fff6da', emissive: '#ffe6a8', emissiveIntensity: 0.05 });
+  const tailMat = pbr({ color: '#c01f1f', emissive: '#ff2a1a', emissiveIntensity: 0.2 });
   const spin = [];
   // Indicators: [left, right], each with its own lamp material and glow
-  const indicators = [0, 1].map(() => ({ m: new THREE.MeshLambertMaterial({ color: '#8a4a08', emissive: '#ff9a1a', emissiveIntensity: 0 }), glows: [] }));
+  const indicators = [0, 1].map(() => ({ m: pbr({ color: '#8a4a08', emissive: '#ff9a1a', emissiveIntensity: 0 }), glows: [] }));
   const indicatorGlow = (() => {
     const [c, g] = newCanvas(64, 64);
     const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -1196,7 +1196,9 @@ async function start() {
   const steerBar = new THREE.Group();
   let screenGlass, meterTex, meterG;
   const frontFork = new THREE.Group();
+  const paintwork = coated({ mat, box, cyl });
   (function buildRickshaw() {
+    const { mat, box, cyl } = paintwork;
     const black = mat('#23211f'), yellow = mat(C.yellow), dark = mat('#15130f'), chrome = mat('#d9dde0');
     // Side profile (forward to the right), extruded across the width
     const side = (pts, w, m, bevel = 0.05) => {
@@ -1213,7 +1215,7 @@ async function start() {
     // Canopy: yellow, rolled over the back
     side([[-1.4, 0.95], [-1.3, 0.95], [-1.18, 1.78], [0.62, 1.92], [0.86, 1.86], [0.9, 1.94], [0.6, 2.04], [-1.16, 1.98], [-1.36, 1.8]], 1.5, yellow, 0.04);
     // Windscreen
-    const glass = screenGlass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.72, 0.03), new THREE.MeshLambertMaterial({ color: '#bfe6ee', transparent: true, opacity: 0.35 }));
+    const glass = screenGlass = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.72, 0.03), pbr({ color: '#bfe6ee', transparent: true, opacity: 0.35 }));
     glass.position.set(0, 1.5, -0.9);
     glass.rotation.x = 0.13;
     model.add(glass);
@@ -1284,7 +1286,7 @@ async function start() {
     const face = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.12), new THREE.MeshBasicMaterial({ map: meterTex }));
     pod.add(face);
     // Lettering on the back, and the plate
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), new THREE.MeshLambertMaterial({ map: signTexture('SANJU TRAVELS', 3.9, 1.2, { bg: C.green }) }));
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.4), pbr({ map: signTexture('SANJU TRAVELS', 3.9, 1.2, { bg: C.green }) }));
     back.position.set(0, 1.36, 1.462);
     back.rotation.x = -0.05;
     model.add(back);
@@ -1292,7 +1294,7 @@ async function start() {
     pq.fillStyle = C.yellow; pq.fillRect(0, 0, 320, 80);
     pq.fillStyle = C.ink;
     fitText(pq, 'KL 05 QA 2025', 160, 40, 300, 70, 50);
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.16), new THREE.MeshLambertMaterial({ map: toTexture(pc) }));
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.16), pbr({ map: toTexture(pc) }));
     plate.position.set(0, 0.36, 1.475);
     model.add(plate);
     // Wheels: one at the front, two at the back
@@ -1332,7 +1334,7 @@ async function start() {
 
   /* Dust puffs behind the wheels */
   const DUST = 46;
-  const dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 0), new THREE.MeshLambertMaterial({ color: '#d98a5f', transparent: true, opacity: 0.6 }), DUST);
+  const dust = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 0), pbr({ color: '#d98a5f', transparent: true, opacity: 0.6, pbr: 'soil' }), DUST);
   dust.frustumCulled = false;
   scene.add(dust);
   const puffs = Array.from({ length: DUST }, () => ({ life: 0, x: 0, y: -9, z: 0, vx: 0, vz: 0, s: 1 }));
@@ -2005,8 +2007,8 @@ async function start() {
     sky.wide = inside ? 0 : damp(sky.wide, airView(), 5, dt);
     if (sky.wide < 0.001) sky.wide = 0;
     const out = sky.wide ? Math.max(0, camera.position.distanceTo(camAt) - 40) : 0;
-    scene.fog.near = waterU.uNear.value = 75 + out * 1.1;
-    scene.fog.far = waterU.uFar.value = 190 + out * 1.9;
+    scene.fog.near = 75 + out * 1.1;
+    scene.fog.far = 190 + out * 1.9;
     craft.group.scale.setScalar(1 + sky.wide * clamp(out / 75, 0, 3.4));
     if (farSun !== sky.wide > 0.5) {
       farSun = !farSun;
@@ -2057,9 +2059,11 @@ async function start() {
     scene.background.lerpColors(DAY.sky, NIGHT.sky, night);
     scene.fog.color.copy(scene.background);
     sun.color.lerpColors(DAY.sun, NIGHT.sun, night);
-    sun.intensity = lerp(2.6, 1, night);
+    sun.intensity = lerp(3.1, 1, night);
     hemi.color.lerpColors(DAY.hemi, NIGHT.hemi, night);
-    hemi.intensity = lerp(1.7, 1.35, night);
+    hemi.intensity = lerp(0.75, 1.0, night);
+    scene.environment = night < 0.5 ? SKYLIGHT.day : SKYLIGHT.night;
+    scene.environmentIntensity = night < 0.5 ? lerp(0.5, 0.2, night * 2) : lerp(0.4, 1, night * 2 - 1);
     lamps();
     for (const e of glow) e.m.emissiveIntensity = lerp(e.day, e.night, night);
     waterU.uNight.value = night;
@@ -2282,10 +2286,11 @@ async function start() {
     const raw = (now - last) / 1000;
     last = now;
     update(clamp(raw, 0.001, 1 / 15));
-    renderer.render(scene, camera);
+    grade.render(scene, camera);
     if (playing && raw > 1 / 28 && raw < 0.5) slow++; else slow = Math.max(0, slow - 1);
     if (slow > 90 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); resize(); slow = 0; }
     else if (slow > 160 && sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.setScalar(1024); sun.shadow.map?.dispose(); sun.shadow.map = null; slow = 0; }
+    else if (slow > 220) { grade.relax(); slow = 0; }
   });
 
   const begin = () => {

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { C, DISPLAY, makeKit } from './kit.js';
 import { bake, mapLabel } from '../../world/src/extras.js';
+import { makeGrade, pbr, skyLight, waterPbr } from '../../world/src/look.js';
 import { root, clamp, lerp, damp, LOW, reduceMotion } from './ui.js';
 
 const { smoothstep } = THREE.MathUtils;
@@ -18,7 +19,7 @@ export const shoreAt = (isle, t) => isle.r * wobble(t, isle.s);
 
 export async function startRenderer(canvas) {
   let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); } catch { root.classList.add('no-webgl'); return null; }
+  try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch { root.classList.add('no-webgl'); return null; }
   root.classList.add('has-webgl');
   await Promise.race([
     document.fonts.load(`800 40px ${DISPLAY}`, 'Aa').catch(() => {}),
@@ -32,6 +33,7 @@ export async function startRenderer(canvas) {
 
 /* islands: [{x, z, r}], bank: distance from the middle to the land all round */
 export function makeSea(renderer, { islands, bank }) {
+  const grade = makeGrade(renderer, { low: LOW, still: reduceMotion, exposure: 1.15 }); // smooths the edges too
   const kit = makeKit(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
   const { mat, box, cyl, glow, lampMat, newCanvas, toTexture, signTexture, panel, hoarding, lazyArt } = kit;
   islands.forEach((o, i) => { o.s = i * 1.7 + 0.6; });
@@ -86,6 +88,8 @@ export function makeSea(renderer, { islands, bank }) {
         #include <colorspace_fragment>
       }`,
   }));
+  const SKYLIGHT = [0, 1].map((n) => { U.uNight.value = n; return skyLight(renderer, sky.material); }); // day, night
+  U.uNight.value = 0;
   sky.frustumCulled = false;
   scene.add(sky);
 
@@ -94,44 +98,38 @@ export function makeSea(renderer, { islands, bank }) {
   U.uIsle = { value: islands.map((o) => new THREE.Vector4(o.x, o.z, o.r, o.s)) };
   U.uBank = { value: bank };
   const seg = LOW ? 110 : 180;
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(bank * 2.5, bank * 2.5, seg, seg).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
-    uniforms: U,
-    vertexShader: `uniform float uTime; varying vec3 vW; ${WAVE}
-      void main(){ vec4 w = modelMatrix*vec4(position,1.); w.y += wave(w.xz, uTime); vW = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uTime, uNear, uFar, uBank; uniform vec3 uFog; uniform vec4 uIsle[${N}]; varying vec3 vW; ${SKY}
-      float wob(float t, float s){ return 1.+.07*sin(3.*t+s)+.045*sin(5.*t+s*2.3); }
-      void main(){
-        vec2 p = vW.xz;
-        float d = uBank*wob(atan(p.y,p.x)*2., 0.4)-length(p);
-        for (int i=0;i<${N};i++){ vec2 q = p-uIsle[i].xy; d = min(d, length(q)-uIsle[i].z*wob(atan(q.y,q.x), uIsle[i].w)); }
-        vec3 v = cameraPosition-vW; float far = length(v); v /= far;
-        // slopes: the big waves, then ripples that fade with distance
-        float t = uTime;
-        vec2 g = vec2(.0385*cos(p.x*.35+t*1.1)+.0096*cos(p.y*.42-t*.9+p.x*.12)+.04*cos((p.x+p.y)*.8+t*1.7), .0336*cos(p.y*.42-t*.9+p.x*.12)+.04*cos((p.x+p.y)*.8+t*1.7));
-        vec2 w = p + vec2(sin(p.y*.7+t*.6), sin(p.x*.6-t*.5))*.7;
-        float near = 1./(1.+far*.018);
-        g += near*(vec2(.10,.05)*cos(dot(w,vec2(1.9,.9))+t*2.1)+vec2(-.05,.10)*cos(dot(w,vec2(-1.1,2.3))+t*2.6)+vec2(.06,.07)*cos(dot(w,vec2(3.3,3.9))-t*3.1)+vec2(.05,-.04)*cos(dot(w,vec2(6.1,-4.7))+t*3.7));
-        vec3 n = normalize(vec3(-g.x, 1., -g.y));
-        vec3 r = reflect(-v, n); r.y = abs(r.y);
-        float fres = .06+.80*pow(1.-max(dot(n,v),0.), 4.);
-        vec3 col = mix(vec3(.50,.80,.62), vec3(.10,.50,.50), smoothstep(0.,7.,d));
-        col = mix(col, vec3(.04,.33,.40), smoothstep(5.,30.,d));
-        col *= 1.-.06*sin(p.x*.11+sin(p.y*.07)*2.);
-        col = mix(col, col*vec3(.18,.24,.46), uNight);
-        col = mix(col, sky(r), fres);
-        float s = max(dot(r, uSun), 0.);
-        vec3 gl = mix(vec3(1.,.90,.66), vec3(.80,.88,1.), uNight);
-        col += gl*(smoothstep(.9915,.9965,s)*.6 + pow(s,30.)*.13);
-        // foam creeping up the shores
-        float e = d+sin(p.x*1.1+t*.8)*.22+sin(p.y*1.4-t*.6)*.22;
-        float band = fract(e/3.2+t*.14);
-        float foam = smoothstep(0.,.06,band)*(1.-smoothstep(.10,.18,band))*(1.-smoothstep(1.,7.,d))*.7;
-        foam = max(foam, 1.-smoothstep(.2,.8,abs(e-.35)));
-        col = mix(col, mix(vec3(1.,1.,.95), vec3(.5,.58,.8), uNight), foam*.8);
-        gl_FragColor = vec4(mix(pow(col, vec3(2.2)), uFog, smoothstep(uNear, uFar, far)*.9), 1.);
-        #include <colorspace_fragment>
-      }`,
+  const water = new THREE.Mesh(new THREE.PlaneGeometry(bank * 2.5, bank * 2.5, seg, seg).rotateX(-Math.PI / 2), waterPbr({
+    uniforms: U, // sky reflections and the light on the waves come from the material itself
+    vertexPars: `uniform float uTime; ${WAVE}`,
+    vertex: 'w.y += wave(w.xz, uTime);',
+    pars: `uniform float uTime, uBank, uNight; uniform vec3 uSun; uniform vec4 uIsle[${N}];
+      float wob(float t, float s){ return 1.+.07*sin(3.*t+s)+.045*sin(5.*t+s*2.3); }`,
+    fragment: `
+      vec2 p = vW.xz; float t = uTime;
+      float d = uBank*wob(atan(p.y,p.x)*2., 0.4)-length(p);
+      for (int i=0;i<${N};i++){ vec2 q = p-uIsle[i].xy; d = min(d, length(q)-uIsle[i].z*wob(atan(q.y,q.x), uIsle[i].w)); }
+      // slopes: the big waves, then ripples that fade with distance
+      vec2 g = vec2(.0385*cos(p.x*.35+t*1.1)+.0096*cos(p.y*.42-t*.9+p.x*.12)+.04*cos((p.x+p.y)*.8+t*1.7), .0336*cos(p.y*.42-t*.9+p.x*.12)+.04*cos((p.x+p.y)*.8+t*1.7));
+      vec2 w = p + vec2(sin(p.y*.7+t*.6), sin(p.x*.6-t*.5))*.7;
+      float near = 1./(1.+wFar*.018);
+      g += near*(vec2(.10,.05)*cos(dot(w,vec2(1.9,.9))+t*2.1)+vec2(-.05,.10)*cos(dot(w,vec2(-1.1,2.3))+t*2.6)+vec2(.06,.07)*cos(dot(w,vec2(3.3,3.9))-t*3.1)+vec2(.05,-.04)*cos(dot(w,vec2(6.1,-4.7))+t*3.7));
+      wN = normalize(vec3(-g.x, 1., -g.y));
+      wC = mix(vec3(.50,.76,.58), vec3(.10,.46,.45), smoothstep(0.,7.,d));
+      wC = mix(wC, vec3(.03,.27,.33), smoothstep(5.,30.,d));
+      wC *= 1.-.06*sin(p.x*.11+sin(p.y*.07)*2.);
+      // sun (or moon) glitter
+      vec3 r = reflect((vW-cameraPosition)/wFar, wN); r.y = abs(r.y);
+      float s = max(dot(r, uSun), 0.);
+      wC = mix(wC, wC*vec3(.8,.85,.6), uNight);
+      wE = mix(vec3(1.,.80,.45), vec3(.10,.13,.20), uNight)*(smoothstep(.9915,.9965,s)*1.6 + pow(s,30.)*.10);
+      // foam creeping up the shores
+      float e = d+sin(p.x*1.1+t*.8)*.22+sin(p.y*1.4-t*.6)*.22;
+      float band = fract(e/3.2+t*.14);
+      wF = smoothstep(0.,.06,band)*(1.-smoothstep(.10,.18,band))*(1.-smoothstep(1.,7.,d))*.7;
+      wF = max(wF, 1.-smoothstep(.2,.8,abs(e-.35)))*.8;
+      wC = mix(wC, vec3(1.,1.,.95), wF);`,
   }));
+  water.receiveShadow = true;
   water.frustumCulled = false;
   scene.add(water);
 
@@ -155,7 +153,7 @@ export function makeSea(renderer, { islands, bank }) {
           c = mix(vec3(1.), vec3(.32,.4,.62), uNight);
           a = vK.x*(1.-smoothstep(.55,1.,r))*smoothstep(-.5,.7,n+(r-.4)*1.2);
         }
-        gl_FragColor = vec4(c, a*(1.-smoothstep(uFar*.4,uFar*.8,vF)));
+        gl_FragColor = vec4(pow(c, vec3(2.2)), a*(1.-smoothstep(uFar*.4,uFar*.8,vF)));
       }`,
   }));
   decals.frustumCulled = false;
@@ -190,7 +188,7 @@ export function makeSea(renderer, { islands, bank }) {
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx);
     g.computeVertexNormals();
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(g, pbr({ vertexColors: true, side: THREE.DoubleSide, pbr: 'ground' }));
     m.receiveShadow = true;
     scene.add(m);
   }
@@ -343,8 +341,9 @@ export function makeSea(renderer, { islands, bank }) {
   const DAY = { sun: new THREE.Color('#ffe0ae'), hemi: new THREE.Color('#fff2dc') }, NIGHT = { sun: new THREE.Color('#93abff'), hemi: new THREE.Color('#5a6bb0') };
   function light() {
     scene.fog.color.lerpColors(HAZE.day, HAZE.night, night);
-    sun.color.lerpColors(DAY.sun, NIGHT.sun, night); sun.intensity = lerp(2.7, 0.9, night);
-    hemi.color.lerpColors(DAY.hemi, NIGHT.hemi, night); hemi.intensity = lerp(1.75, 1.15, night);
+    sun.color.lerpColors(DAY.sun, NIGHT.sun, night); sun.intensity = lerp(3.1, 0.9, night);
+    hemi.color.lerpColors(DAY.hemi, NIGHT.hemi, night); hemi.intensity = lerp(1.05, 1.1, night);
+    scene.environment = SKYLIGHT[night < 0.5 ? 0 : 1]; scene.environmentIntensity = night < 0.5 ? lerp(0.55, 0.2, night * 2) : lerp(0.3, 0.9, night * 2 - 1);
     for (const e of glow) e.m.emissiveIntensity = lerp(e.day, e.night, night);
     lampMat.emissiveIntensity = night * 2.2;
     U.uNight.value = night;
@@ -401,9 +400,9 @@ export function makeSea(renderer, { islands, bank }) {
       const raw = (now - last) / 1000;
       last = now;
       update(clamp(raw, 0.001, 1 / 15));
-      renderer.render(scene, camera);
+      grade.render(scene, camera);
       if (raw > 1 / 28 && raw < 0.5) slow++; else slow = Math.max(0, slow - 1);
-      if (slow > 90 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); resize(); slow = 0; }
+      if (slow > 90 && renderer.getPixelRatio() > 1) { renderer.setPixelRatio(1); resize(); slow = 0; } else if (slow > 200) { grade.relax(); slow = 0; }
     });
   }
 
